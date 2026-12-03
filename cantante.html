@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letras del coro</title>
+<style>
+  :root { --bg:#0f1520; --fg:#f4f1e8; --muted:#8a94a6; --ok:#6fcf97; --bad:#f2994a; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f6f7f9; --fg:#161b24; --muted:#677084; --ok:#1f8f55; --bad:#c2620a; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--fg);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header, footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: .75rem 1rem; color: var(--muted); font: 500 .95rem system-ui, sans-serif;
+  }
+  #title, #next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin: 0; }
+  .status { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); }
+  .status.off::before { background: var(--bad); }
+  #pos { white-space: nowrap; }
+  #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  #lyric {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    margin: 0; padding: 0 5vw; text-align: center; font-weight: 600; line-height: 1.28;
+    white-space: pre-line; overflow-wrap: anywhere;
+  }
+  #lyric.idle { font-size: 1.4rem; font-weight: 400; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <span id="title"></span>
+    <span id="status" class="status"><span id="statusText"></span></span>
+  </header>
+  <main id="stage"><p id="lyric" aria-live="polite">Esperando al director…</p></main>
+  <footer>
+    <p id="next"></p>
+    <span id="pos"></span>
+  </footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), lyric = $('lyric');
+  let last = null;
+
+  // Busca el tamaño de letra más grande que cabe en pantalla.
+  function fit() {
+    if (lyric.classList.contains('idle')) { lyric.style.fontSize = ''; return; }
+    let lo = 14, hi = 180;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      lyric.style.fontSize = mid + 'px';
+      if (lyric.offsetHeight <= stage.clientHeight - 16 && lyric.scrollWidth <= lyric.clientWidth + 1) lo = mid;
+      else hi = mid;
+    }
+    lyric.style.fontSize = lo + 'px';
+  }
+
+  function render(s) {
+    last = s;
+    const idle = s.blank || !s.current;
+    $('title').textContent = s.title;
+    lyric.classList.toggle('idle', idle);
+    lyric.textContent = idle ? (s.songId ? '' : 'Esperando al director…') : s.current;
+    $('next').textContent = !idle && s.next ? 'Sigue: ' + s.next.split('\n').slice(0, 2).join(' / ') : '';
+    $('pos').textContent = idle ? '' : (s.idx + 1) + ' / ' + s.total;
+    fit();
+  }
+
+  function setOnline(on) {
+    $('status').classList.toggle('off', !on);
+    $('statusText').textContent = on ? '' : 'Reconectando…';
+  }
+
+  // Sincronización: pregunta al servidor y este responde en cuanto cambia la letra.
+  const cid = Math.random().toString(36).slice(2, 10);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function loop() {
+    let v = -1;
+    for (;;) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 30000);
+      try {
+        const r = await fetch('/api/poll?rol=singer&c=' + cid + '&v=' + v, { signal: ctl.signal, cache: 'no-store' });
+        const s = await r.json();
+        v = s.version; setOnline(true); render(s);
+      } catch (e) {
+        setOnline(false); await sleep(1500);
+      } finally { clearTimeout(timer); }
+    }
+  }
+  loop();
+  addEventListener('resize', () => last && fit());
+</script>
+</body>
+</html>
