@@ -1,370 +1,652 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Director · Letras del coro</title>
-<style>
-  :root { --bg:#0f1520; --panel:#18202e; --line:#2a3447; --fg:#f4f1e8; --muted:#8a94a6; --accent:#e8b04a; --ink:#1a1405; --bad:#f2994a; }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html, body { margin: 0; min-height: 100%; }
-  body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; padding-bottom: 6rem; }
-  button, input, textarea, select { font: inherit; color: inherit; }
-  button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .85rem; cursor: pointer; }
-  button:hover { border-color: var(--muted); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600; }
-  button.danger { color: var(--bad); }
-  h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
-  ul { list-style: none; margin: 0; padding: 0; }
-
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
-  .bar .push { margin-left: auto; color: var(--muted); font-size: .9rem; }
-  .urls { margin: 0; padding: .6rem 1rem; color: var(--muted); font-size: .9rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-
-  .folders-bar {
-    display: flex; gap: .45rem; overflow-x: auto; padding: .75rem 1rem;
-    border-bottom: 1px solid var(--line); align-items: center;
-  }
-  .folder-chip {
-    white-space: nowrap; border-radius: 999px; padding: .4rem .85rem; font-size: .92rem;
-  }
-  .folder-chip.active {
-    background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600;
-  }
-
-  .layout { display: grid; gap: 1rem; padding: 1rem; grid-template-columns: 1fr; }
-  @media (min-width: 800px) { .layout { grid-template-columns: 18rem 1fr; align-items: start; } }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; }
-
-  #search { width: 100%; margin-bottom: .6rem; padding: .6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
-  #songList { display: grid; gap: .4rem; }
-  #songList button { width: 100%; text-align: left; }
-  #songList button.sel { border-color: var(--accent); }
-  #songList button.onair::after { content: " · en pantalla"; color: var(--accent); font-size: .85rem; }
-  .empty { color: var(--muted); font-size: .95rem; }
-
-  #stanzaList { display: grid; gap: .5rem; }
-  #stanzaList button { width: 100%; text-align: left; white-space: pre-line; padding: .8rem 1rem; font-family: Georgia, serif; font-size: 1.05rem; }
-  #stanzaList button.live { background: var(--accent); border-color: var(--accent); color: var(--ink); }
-
-  .controls {
-    position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: .5rem;
-    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line);
-  }
-  .controls button { padding: 1rem .5rem; font-size: 1.05rem; }
-
-  .editor { position: fixed; inset: 0; background: rgba(5, 8, 14, .82); display: grid; place-items: center; padding: 1rem; z-index: 20; }
-  .editor form { width: min(40rem, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: .6rem; }
-  .editor input, .editor textarea, .editor select { width: 100%; padding: .6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
-  .editor textarea { min-height: 40vh; font-family: Georgia, serif; font-size: 1.05rem; resize: vertical; }
-  .editor .row { display: flex; gap: .5rem; flex-wrap: wrap; }
-  .editor .row .danger { margin-left: auto; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Director · Ministerio de Música Voces de Magdala</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f1217;
+      color: #f3f4f6;
+      padding: 16px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: #181c24;
+      border: 1px solid #2a3140;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .title-wrap h1 { margin: 0; font-size: 1.15rem; }
+    .title-wrap small { color: #9ca3af; }
+    .badge {
+      background: #1f2937;
+      border: 1px solid #374151;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .day-banner {
+      background: #17253b;
+      border: 1px solid #2563eb;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #181c24;
+      border: 1px solid #2a3140;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #333c4f;
+      background: #101319;
+      color: #f9fafb;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-blue { background: #3b82f6; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-gray { background: #2b3240; color: #e5e7eb; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .song-item {
+      border: 1px solid #2a3140;
+      background: #12151c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .song-item.active { border-color: #3b82f6; background: #172033; }
+    .song-title { font-weight: 700; margin-bottom: 4px; }
+    .folder-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag {
+      font-size: 0.75rem;
+      background: #252c3a;
+      color: #dbeafe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .checklist {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #2a3140;
+      background: #101319;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #1e2430;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      transform: scale(1.2);
+    }
+    .stanza-box {
+      background: #101319;
+      border: 1px solid #2a3140;
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 90px;
+      white-space: pre-line;
+      margin-bottom: 12px;
+    }
+    .status-msg { min-height: 20px; font-size: 0.85rem; color: #93c5fd; margin-top: 8px; }
+  </style>
 </head>
 <body>
-  <header class="bar">
-    <strong>Modo Director</strong>
-    <span id="viewers"></span>
-    <span id="conn" class="push">Sincronizado automáticamente</span>
-    <button id="exitBtn" title="Salir al inicio">Salir</button>
-  </header>
-  <p id="urls" class="urls"></p>
-
-  <!-- Barra de Carpetas -->
-  <div class="folders-bar" id="folderBar"></div>
-
-  <div class="layout">
-    <aside>
-      <div class="head">
-        <h2 id="folderTitle">Canciones</h2>
-        <div style="display:flex; gap:.4rem;">
-          <button id="delFolderBtn" class="danger" hidden title="Borrar carpeta actual">Borrar carpeta</button>
-          <button id="newBtn" class="primary">+ Canción</button>
-        </div>
-      </div>
-      <input id="search" type="search" placeholder="Buscar canción..." aria-label="Buscar canción">
-      <ul id="songList"></ul>
-    </aside>
-
-    <section>
-      <div class="head">
-        <h2 id="songTitle"></h2>
-        <button id="editBtn" hidden>Editar canción</button>
-      </div>
-      <ul id="stanzaList"></ul>
-    </section>
+  <div class="topbar">
+    <div class="title-wrap">
+      <h1>Ministerio de Música Voces de Magdala</h1>
+      <small>Panel de Director · Sincronización en tiempo real</small>
+    </div>
+    <div class="row">
+      <span id="viewersBadge" class="badge">Cantantes: 0</span>
+      <a href="/cantante.html" class="badge" style="color:#93c5fd;text-decoration:none;">Ver pantalla cantante</a>
+      <a href="/inicio.html" class="badge" style="color:#fca5a5;text-decoration:none;">Salir</a>
+    </div>
   </div>
 
-  <nav class="controls">
-    <button id="prevBtn">Anterior</button>
-    <button id="blankBtn">Pantalla en blanco</button>
-    <button id="nextBtn" class="primary">Siguiente</button>
-  </nav>
+  <div id="dayFolderBanner" class="day-banner">
+    Carpeta del día actual: <strong>Ninguna asignada</strong>
+  </div>
 
-  <!-- Modal Editor de Canción -->
-  <div id="editor" class="editor" hidden>
-    <form id="editForm">
-      <h2 id="editHead"></h2>
-      <label for="fIn">Carpeta</label>
-      <input id="fIn" list="folderSuggestions" placeholder="Ej: Misa Domingo, Alabanza, Navidad..." required>
-      <datalist id="folderSuggestions"></datalist>
+  <div class="grid">
+    <!-- Columna 1: Carpetas y carpeta del día -->
+    <div class="card">
+      <h2>1. Carpetas y carpeta del día</h2>
 
-      <label for="tIn">Título</label>
-      <input id="tIn" required maxlength="120">
+      <label for="folderFilter">Carpeta actual</label>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="folderFilter" style="margin-bottom:0;flex:1;"></select>
+        <input id="newFolderName" type="text" placeholder="Nueva carpeta..." style="margin-bottom:0;flex:1;" />
+        <button id="createFolderBtn" class="btn-blue" type="button">Crear carpeta</button>
+      </div>
 
-      <label for="lIn">Letra (separa estrofas con una línea en blanco)</label>
-      <textarea id="lIn"></textarea>
+      <div class="row" style="margin-bottom:14px;">
+        <button id="setDayFolderBtn" class="btn-amber" type="button">Dejar como carpeta del día</button>
+        <button id="clearDayFolderBtn" class="btn-gray" type="button">Quitar carpeta del día</button>
+      </div>
+
+      <label>Añadir canciones ya creadas a "<span id="selectedFolderLabel">General</span>"</label>
+      <div id="assignSongsChecklist" class="checklist"></div>
+      <button id="saveFolderSongsBtn" class="btn-green" type="button">Guardar canciones en esta carpeta</button>
+
+      <hr style="border:0;border-top:1px solid #2a3140;margin:16px 0;" />
+
+      <label>Canciones en la carpeta seleccionada</label>
+      <div id="songsList"></div>
+    </div>
+
+    <!-- Columna 2: Proyección en directo -->
+    <div class="card">
+      <h2>2. Proyección en directo</h2>
+      <div id="liveSongTitle" style="font-weight:700;margin-bottom:6px;">Ninguna canción en pantalla</div>
+      <div id="liveStanzaCounter" style="font-size:0.85rem;color:#9ca3af;margin-bottom:8px;">Estrofa 0 / 0</div>
+      <div id="liveStanzaText" class="stanza-box">Pantalla en blanco</div>
 
       <div class="row">
-        <button class="primary">Guardar y sincronizar</button>
-        <button type="button" id="cancelBtn">Cancelar</button>
-        <button type="button" id="delBtn" class="danger">Borrar canción</button>
+        <button id="prevStanzaBtn" class="btn-gray" type="button">◀ Anterior</button>
+        <button id="nextStanzaBtn" class="btn-blue" type="button">Siguiente ▶</button>
+        <button id="blankScreenBtn" class="btn-red" type="button">Pantalla en blanco</button>
       </div>
-    </form>
+    </div>
+
+    <!-- Columna 3: Crear o editar canción -->
+    <div class="card">
+      <h2>3. Crear o editar canción</h2>
+      <input id="songIdInput" type="hidden" />
+
+      <label for="songTitleInput">Título</label>
+      <input id="songTitleInput" type="text" placeholder="Título de la canción..." />
+
+      <label>Carpetas donde aparecerá esta canción (puedes marcar varias)</label>
+      <div id="songFoldersChecklist" class="checklist"></div>
+
+      <label for="songTextInput">Letra (separa cada estrofa con una línea en blanco)</label>
+      <textarea id="songTextInput" placeholder="Estrofa 1...&#10;&#10;Estrofa 2..."></textarea>
+
+      <div class="row">
+        <button id="saveSongBtn" class="btn-green" type="button">Guardar canción</button>
+        <button id="newSongBtn" class="btn-gray" type="button">Limpiar formulario</button>
+        <button id="deleteSongBtn" class="btn-red" type="button">Borrar canción</button>
+      </div>
+      <div id="directorMsg" class="status-msg"></div>
+    </div>
+
+    <!-- Columna 4: Vísperas católicas por día -->
+    <div class="card">
+      <h2>4. Vísperas católicas del día</h2>
+
+      <label for="vespersDaySelect">Día de la semana (cambia automáticamente cada día)</label>
+      <select id="vespersDaySelect">
+        <option value="monday">Lunes</option>
+        <option value="tuesday">Martes</option>
+        <option value="wednesday">Miércoles</option>
+        <option value="thursday">Jueves</option>
+        <option value="friday">Viernes</option>
+        <option value="saturday">Sábado</option>
+        <option value="sunday">Domingo</option>
+      </select>
+
+      <label for="vespersTitleInput">Título de las Vísperas</label>
+      <input id="vespersTitleInput" type="text" />
+
+      <label for="vespersTextInput">Texto de las Vísperas</label>
+      <textarea id="vespersTextInput" style="min-height:170px;"></textarea>
+
+      <button id="saveVespersBtn" class="btn-blue" type="button">Guardar vísperas de este día</button>
+      <div id="vespersMsg" class="status-msg"></div>
+    </div>
   </div>
 
-<script>
-  const $ = (id) => document.getElementById(id);
-  const stanzas = (t) => t.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
-  let pin = sessionStorage.getItem('pin') || '';
-  if (!pin) location.replace('/inicio.html');
+  <script>
+    const PIN = localStorage.getItem('choir_pin') || localStorage.getItem('pin') || '2208';
+    const CLIENT_ID = 'dir-' + Math.random().toString(36).slice(2, 8);
 
-  let songs = [], live = { blank: true, songId: null, idx: 0, viewers: 0 };
-  let selFolder = 'Todas', selId = null, editingId = null;
+    let songs = [];
+    let customFolders = ['General'];
+    let currentFolder = 'General';
+    let currentDayFolder = null;
+    let vespersDays = {};
+    let todayKey = 'monday';
+    let liveState = { songId: null, idx: 0, total: 0, blank: true, current: '', title: '' };
+    let pollVersion = -1;
 
-  const sel = () => songs.find((s) => s.id === selId);
-  const norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-  function getFolders() {
-    const set = new Set(['General']);
-    songs.forEach(s => set.add((s.folder && s.folder.trim()) ? s.folder.trim() : 'General'));
-    return Array.from(set);
-  }
-
-  async function api(method, url, data) {
-    const r = await fetch(url, {
-      method,
-      headers: { 'content-type': 'application/json; charset=utf-8', 'x-pin': pin },
-      body: data ? JSON.stringify(data) : undefined,
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 401) {
-      sessionStorage.removeItem('pin');
-      location.replace('/inicio.html');
-      throw new Error('PIN');
-    }
-    if (!r.ok) throw new Error(j.error || 'Error');
-    return j;
-  }
-
-  async function start() {
-    await api('POST', '/api/check');
-    songs = await (await fetch('/api/songs')).json();
-    const info = await (await fetch('/api/info')).json();
-    $('urls').textContent = (info.urls.length
-      ? 'Otros móviles entran en: ' + info.urls.join('  o  ')
-      : 'Activa la zona Wi-Fi del móvil para que los cantantes se conecten.')
-      + (info.pin ? '  ·  PIN: ' + info.pin : '');
-
-    selId = (songs[0] || {}).id || null;
-    const cid = Math.random().toString(36).slice(2, 10);
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    (async function loop() {
-      let v = -1;
-      for (;;) {
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 30000);
-        try {
-          const r = await fetch('/api/poll?rol=director&c=' + cid + '&v=' + v, { signal: ctl.signal, cache: 'no-store' });
-          live = await r.json();
-          if (v !== -1 && live.version !== v) {
-            // Sincroniza automáticamente la lista de canciones y carpetas si cambió algo
-            songs = await (await fetch('/api/songs')).json();
-          }
-          v = live.version;
-          $('conn').textContent = 'Sincronizado automáticamente';
-          render();
-        } catch (e) {
-          $('conn').textContent = 'Reconectando...';
-          await sleep(1500);
-        } finally { clearTimeout(timer); }
+    function getSongFolders(song) {
+      if (Array.isArray(song.folders) && song.folders.length > 0) {
+        return [...new Set(song.folders.map(f => String(f).trim()).filter(Boolean))];
       }
-    })();
-    render();
-  }
+      if (song.folder && String(song.folder).trim()) {
+        return [String(song.folder).trim()];
+      }
+      return ['General'];
+    }
 
-  function renderFolders() {
-    const bar = $('folderBar');
-    bar.textContent = '';
-    const folders = getFolders();
+    function getAllFolders() {
+      const set = new Set(['General', ...customFolders]);
+      if (currentDayFolder) set.add(currentDayFolder);
+      songs.forEach(s => getSongFolders(s).forEach(f => set.add(f)));
+      return Array.from(set);
+    }
 
-    const makeChip = (name) => {
-      const b = document.createElement('button');
-      b.className = 'folder-chip' + (selFolder === name ? ' active' : '');
-      b.textContent = name;
-      b.onclick = () => { selFolder = name; render(); };
-      return b;
+    function setMsg(text) {
+      document.getElementById('directorMsg').textContent = text;
+    }
+
+    async function apiPost(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-pin': PIN
+        },
+        body: JSON.stringify(payload || {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Error en la petición');
+      }
+      return data;
+    }
+
+    async function loadVespers() {
+      const res = await fetch('/api/vespers', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      vespersDays = data.days || {};
+      todayKey = (data.today && data.today.dayKey) || 'monday';
+      const select = document.getElementById('vespersDaySelect');
+      if (!select.dataset.initialized) {
+        select.value = todayKey;
+        select.dataset.initialized = '1';
+      }
+      fillVespersEditor(select.value);
+    }
+
+    function fillVespersEditor(dayKey) {
+      const entry = vespersDays[dayKey] || {};
+      document.getElementById('vespersTitleInput').value = entry.title || '';
+      document.getElementById('vespersTextInput').value = entry.text || '';
+    }
+
+    document.getElementById('vespersDaySelect').addEventListener('change', (e) => {
+      fillVespersEditor(e.target.value);
+      document.getElementById('vespersMsg').textContent = '';
+    });
+
+    document.getElementById('saveVespersBtn').addEventListener('click', async () => {
+      const dayKey = document.getElementById('vespersDaySelect').value;
+      const title = document.getElementById('vespersTitleInput').value.trim();
+      const text = document.getElementById('vespersTextInput').value;
+      try {
+        await apiPost('/api/vespers/save', { dayKey, title, text });
+        await loadVespers();
+        document.getElementById('vespersMsg').textContent = 'Vísperas guardadas.';
+      } catch (err) {
+        document.getElementById('vespersMsg').textContent = err.message;
+      }
+    });
+
+    async function loadSongs() {
+      const infoRes = await fetch('/api/info', { cache: 'no-store' }).catch(() => null);
+      if (infoRes && infoRes.ok) {
+        const info = await infoRes.json();
+        currentDayFolder = info.dayFolder || null;
+        if (currentDayFolder) currentFolder = currentDayFolder;
+      }
+      const res = await fetch('/api/songs', { cache: 'no-store' });
+      songs = await res.json();
+      renderAll();
+    }
+
+    function renderDayFolderBanner() {
+      const el = document.getElementById('dayFolderBanner');
+      if (currentDayFolder) {
+        el.innerHTML = `Carpeta del día preparada para cantantes: <strong>${escapeHtml(currentDayFolder)}</strong>`;
+      } else {
+        el.innerHTML = `Carpeta del día actual: <strong>Ninguna asignada</strong>`;
+      }
+    }
+
+    function renderFolderSelect() {
+      const folders = getAllFolders();
+      if (!folders.includes(currentFolder)) {
+        currentFolder = 'General';
+      }
+      const select = document.getElementById('folderFilter');
+      select.innerHTML = folders.map(f =>
+        `<option value="${escapeHtml(f)}" ${f === currentFolder ? 'selected' : ''}>${escapeHtml(f)}${f === currentDayFolder ? ' ★ (Día)' : ''}</option>`
+      ).join('');
+      document.getElementById('selectedFolderLabel').textContent = currentFolder;
+    }
+
+    function renderAssignChecklist() {
+      const box = document.getElementById('assignSongsChecklist');
+      if (songs.length === 0) {
+        box.innerHTML = '<div style="color:#9ca3af;">No hay canciones creadas todavía.</div>';
+        return;
+      }
+      box.innerHTML = songs.map(s => {
+        const folders = getSongFolders(s);
+        const checked = folders.includes(currentFolder) ? 'checked' : '';
+        const otherFolders = folders.filter(f => f !== currentFolder);
+        const extraInfo = otherFolders.length > 0
+          ? ` <span style="color:#9ca3af;font-size:0.78rem;">(también en: ${escapeHtml(otherFolders.join(', '))})</span>`
+          : '';
+        return `
+          <label class="check-row">
+            <input type="checkbox" class="assign-song-cb" value="${escapeHtml(s.id)}" ${checked} />
+            <span>${escapeHtml(s.title)}${extraInfo}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function renderSongFoldersChecklist(selectedList) {
+      const folders = getAllFolders();
+      const box = document.getElementById('songFoldersChecklist');
+      box.innerHTML = folders.map(f => {
+        const checked = selectedList.includes(f) ? 'checked' : '';
+        return `
+          <label class="check-row">
+            <input type="checkbox" class="song-folder-cb" value="${escapeHtml(f)}" ${checked} />
+            <span>${escapeHtml(f)}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function renderSongsInCurrentFolder() {
+      const listEl = document.getElementById('songsList');
+      const filtered = songs.filter(s => getSongFolders(s).includes(currentFolder));
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="color:#9ca3af;">Esta carpeta no tiene canciones. Marca alguna arriba y pulsa guardar.</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(s => {
+        const folders = getSongFolders(s);
+        const isLive = !liveState.blank && liveState.songId === s.id;
+        return `
+          <div class="song-item ${isLive ? 'active' : ''}">
+            <div class="song-title">${escapeHtml(s.title)}</div>
+            <div class="folder-tags">${folders.map(f => `<span class="tag">${escapeHtml(f)}</span>`).join('')}</div>
+            <div class="row">
+              <button class="btn-green" type="button" onclick="projectSong('${escapeJs(s.id)}')">Proyectar</button>
+              <button class="btn-gray" type="button" onclick="editSong('${escapeJs(s.id)}')">Editar</button>
+              <button class="btn-gray" type="button" onclick="removeFromFolder('${escapeJs(s.id)}')">Quitar de carpeta</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLiveBox() {
+      const titleEl = document.getElementById('liveSongTitle');
+      const counterEl = document.getElementById('liveStanzaCounter');
+      const textEl = document.getElementById('liveStanzaText');
+
+      if (liveState.blank || !liveState.title) {
+        titleEl.textContent = 'Ninguna canción en pantalla';
+        counterEl.textContent = 'Estrofa 0 / 0';
+        textEl.textContent = 'Pantalla en blanco';
+      } else {
+        titleEl.textContent = liveState.title;
+        counterEl.textContent = `Estrofa ${(liveState.idx || 0) + 1} / ${liveState.total || 0}`;
+        textEl.textContent = liveState.current || '';
+      }
+    }
+
+    function renderAll() {
+      renderDayFolderBanner();
+      renderFolderSelect();
+      renderAssignChecklist();
+      const currentFormFolders = Array.from(document.querySelectorAll('.song-folder-cb:checked')).map(el => el.value);
+      const editingId = document.getElementById('songIdInput').value;
+      const editingSong = songs.find(s => s.id === editingId);
+      renderSongFoldersChecklist(
+        editingSong ? getSongFolders(editingSong) : (currentFormFolders.length ? currentFormFolders : [currentFolder])
+      );
+      renderSongsInCurrentFolder();
+      renderLiveBox();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    document.getElementById('folderFilter').addEventListener('change', (e) => {
+      currentFolder = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('createFolderBtn').addEventListener('click', () => {
+      const input = document.getElementById('newFolderName');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!customFolders.includes(name)) {
+        customFolders.push(name);
+      }
+      currentFolder = name;
+      input.value = '';
+      renderAll();
+      setMsg(`Carpeta "${name}" creada. Ahora puedes añadir canciones o dejarla como carpeta del día.`);
+    });
+
+    document.getElementById('setDayFolderBtn').addEventListener('click', async () => {
+      try {
+        await apiPost('/api/day-folder', { folder: currentFolder });
+        currentDayFolder = currentFolder;
+        renderAll();
+        setMsg(`"${currentFolder}" marcada como carpeta del día para los cantantes.`);
+      } catch (err) {
+        setMsg(err.message);
+      }
+    });
+
+    document.getElementById('clearDayFolderBtn').addEventListener('click', async () => {
+      try {
+        await apiPost('/api/day-folder', { folder: '' });
+        currentDayFolder = null;
+        renderAll();
+        setMsg('Carpeta del día quitada.');
+      } catch (err) {
+        setMsg(err.message);
+      }
+    });
+
+    document.getElementById('saveFolderSongsBtn').addEventListener('click', async () => {
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('.assign-song-cb:checked')).map(el => el.value)
+      );
+
+      try {
+        for (const song of songs) {
+          const oldFolders = getSongFolders(song);
+          const hasFolder = oldFolders.includes(currentFolder);
+          const shouldHave = checkedIds.has(song.id);
+          if (hasFolder !== shouldHave) {
+            const nextFolders = shouldHave
+              ? [...oldFolders, currentFolder]
+              : oldFolders.filter(f => f !== currentFolder);
+            await apiPost('/api/song/folders', {
+              id: song.id,
+              folders: nextFolders.length > 0 ? nextFolders : ['General']
+            });
+          }
+        }
+        await loadSongs();
+        setMsg(`Canciones actualizadas en la carpeta "${currentFolder}".`);
+      } catch (err) {
+        setMsg(err.message);
+      }
+    });
+
+    window.removeFromFolder = async function(songId) {
+      const song = songs.find(s => s.id === songId);
+      if (!song) return;
+      const nextFolders = getSongFolders(song).filter(f => f !== currentFolder);
+      try {
+        await apiPost('/api/song/folders', {
+          id: songId,
+          folders: nextFolders.length > 0 ? nextFolders : ['General']
+        });
+        await loadSongs();
+        setMsg(`Canción quitada de "${currentFolder}".`);
+      } catch (err) {
+        setMsg(err.message);
+      }
     };
 
-    bar.append(makeChip('Todas'));
-    folders.forEach(f => bar.append(makeChip(f)));
-
-    const addFolderBtn = document.createElement('button');
-    addFolderBtn.className = 'folder-chip';
-    addFolderBtn.textContent = '+ Nueva carpeta';
-    addFolderBtn.onclick = () => {
-      const name = prompt('Nombre de la nueva carpeta:');
-      if (!name || !name.trim()) return;
-      selFolder = name.trim();
-      openEditor(null, selFolder);
+    window.projectSong = async function(songId) {
+      try {
+        await apiPost('/api/show', { songId, idx: 0, blank: false });
+      } catch (err) {
+        setMsg(err.message);
+      }
     };
-    bar.append(addFolderBtn);
 
-    // Actualizar datalist del editor
-    const dl = $('folderSuggestions');
-    dl.textContent = '';
-    folders.forEach(f => {
-      const opt = document.createElement('option');
-      opt.value = f;
-      dl.append(opt);
+    window.editSong = function(songId) {
+      const song = songs.find(s => s.id === songId);
+      if (!song) return;
+      document.getElementById('songIdInput').value = song.id;
+      document.getElementById('songTitleInput').value = song.title || '';
+      document.getElementById('songTextInput').value = song.text || '';
+      renderSongFoldersChecklist(getSongFolders(song));
+      setMsg(`Editando "${song.title}".`);
+    };
+
+    document.getElementById('newSongBtn').addEventListener('click', () => {
+      document.getElementById('songIdInput').value = '';
+      document.getElementById('songTitleInput').value = '';
+      document.getElementById('songTextInput').value = '';
+      renderSongFoldersChecklist([currentFolder]);
+      setMsg('');
     });
 
-    $('folderTitle').textContent = selFolder === 'Todas' ? 'Todas las canciones' : 'Carpeta: ' + selFolder;
-    $('delFolderBtn').hidden = (selFolder === 'Todas' || selFolder === 'General');
-  }
+    document.getElementById('saveSongBtn').addEventListener('click', async () => {
+      const id = document.getElementById('songIdInput').value.trim();
+      const title = document.getElementById('songTitleInput').value.trim();
+      const text = document.getElementById('songTextInput').value;
+      const checkedFolders = Array.from(document.querySelectorAll('.song-folder-cb:checked')).map(el => el.value);
+      const folders = checkedFolders.length > 0 ? checkedFolders : [currentFolder];
 
-  function render() {
-    renderFolders();
+      if (!title) {
+        setMsg('Escribe un título para la canción.');
+        return;
+      }
 
-    const ul = $('songList');
-    ul.textContent = '';
-    const q = norm($('search').value);
-
-    const filtered = songs.filter((s) => {
-      const f = (s.folder && s.folder.trim()) ? s.folder.trim() : 'General';
-      const matchFolder = (selFolder === 'Todas' || f === selFolder);
-      const matchQuery = (!q || norm(s.title).includes(q));
-      return matchFolder && matchQuery;
+      try {
+        const saved = await apiPost('/api/song/save', { id, title, folders, text });
+        document.getElementById('songIdInput').value = saved.id || '';
+        await loadSongs();
+        setMsg(`Canción "${title}" guardada en: ${folders.join(', ')}.`);
+      } catch (err) {
+        setMsg(err.message);
+      }
     });
 
-    filtered.forEach((s) => {
-      const li = document.createElement('li'), b = document.createElement('button');
-      b.textContent = s.title;
-      if (s.id === selId) b.classList.add('sel');
-      if (s.id === live.songId && !live.blank) b.classList.add('onair');
-      b.onclick = () => { selId = s.id; render(); };
-      li.append(b); ul.append(li);
+    document.getElementById('deleteSongBtn').addEventListener('click', async () => {
+      const id = document.getElementById('songIdInput').value.trim();
+      if (!id) {
+        setMsg('Selecciona primero una canción con "Editar".');
+        return;
+      }
+      try {
+        await apiPost('/api/song/delete', { id });
+        document.getElementById('songIdInput').value = '';
+        document.getElementById('songTitleInput').value = '';
+        document.getElementById('songTextInput').value = '';
+        await loadSongs();
+        setMsg('Canción borrada.');
+      } catch (err) {
+        setMsg(err.message);
+      }
     });
 
-    if (!filtered.length) {
-      const li = document.createElement('li');
-      li.className = 'empty';
-      li.textContent = 'No hay canciones en esta carpeta. Pulsa "+ Canción".';
-      ul.append(li);
+    document.getElementById('prevStanzaBtn').addEventListener('click', async () => {
+      if (!liveState.songId) return;
+      const nextIdx = Math.max(0, (liveState.idx || 0) - 1);
+      await apiPost('/api/show', { songId: liveState.songId, idx: nextIdx, blank: false });
+    });
+
+    document.getElementById('nextStanzaBtn').addEventListener('click', async () => {
+      if (!liveState.songId) return;
+      const maxIdx = Math.max(0, (liveState.total || 1) - 1);
+      const nextIdx = Math.min(maxIdx, (liveState.idx || 0) + 1);
+      await apiPost('/api/show', { songId: liveState.songId, idx: nextIdx, blank: false });
+    });
+
+    document.getElementById('blankScreenBtn').addEventListener('click', async () => {
+      await apiPost('/api/show', { blank: true });
+    });
+
+    async function pollLoop() {
+      while (true) {
+        try {
+          const res = await fetch(`/api/poll?rol=director&c=${CLIENT_ID}&v=${pollVersion}`, { cache: 'no-store' });
+          if (res.ok) {
+            const snap = await res.json();
+            pollVersion = snap.version;
+            liveState = snap;
+            document.getElementById('viewersBadge').textContent = `Cantantes: ${snap.viewers ?? 0}`;
+            renderLiveBox();
+            renderSongsInCurrentFolder();
+          }
+        } catch (e) {
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      }
     }
 
-    const s = sel(), sl = $('stanzaList');
-    sl.textContent = '';
-    $('songTitle').textContent = s ? s.title : '';
-    $('editBtn').hidden = !s;
-
-    if (s) {
-      const st = stanzas(s.text);
-      st.forEach((t, i) => {
-        const li = document.createElement('li'), b = document.createElement('button');
-        b.textContent = t;
-        if (live.songId === s.id && !live.blank && live.idx === i) b.classList.add('live');
-        b.onclick = () => show({ songId: s.id, idx: i });
-        li.append(b); sl.append(li);
-      });
-    }
-
-    $('viewers').textContent = live.viewers + (live.viewers === 1 ? ' cantante conectado' : ' cantantes conectados');
-    $('blankBtn').textContent = live.blank && live.songId ? 'Mostrar letra' : 'Pantalla en blanco';
-  }
-
-  async function show(data) {
-    try { await api('POST', '/api/show', data); } catch {}
-  }
-
-  function step(d) {
-    const s = sel(); if (!s) return;
-    const n = stanzas(s.text).length;
-    const base = live.songId === selId ? live.idx : (d > 0 ? -1 : n);
-    const i = base + d;
-    if (i >= 0 && i < n) show({ songId: selId, idx: i });
-  }
-
-  function toggleBlank() {
-    if (live.blank && live.songId) show({ songId: live.songId, idx: live.idx });
-    else show({ blank: true });
-  }
-
-  $('nextBtn').onclick = () => step(1);
-  $('prevBtn').onclick = () => step(-1);
-  $('blankBtn').onclick = toggleBlank;
-  $('exitBtn').onclick = () => { sessionStorage.removeItem('pin'); location.replace('/inicio.html'); };
-
-  // Borrar carpeta (mueve sus canciones a General o las borra según elijas)
-  $('delFolderBtn').onclick = async () => {
-    if (!confirm(`¿Borrar la carpeta "${selFolder}"? Sus canciones pasarán a "General".`)) return;
-    const inFolder = songs.filter(s => (s.folder || 'General') === selFolder);
-    for (const s of inFolder) {
-      await api('POST', '/api/song/save', { id: s.id, folder: 'General', title: s.title, text: s.text });
-    }
-    songs = await (await fetch('/api/songs')).json();
-    selFolder = 'Todas';
-    render();
-  };
-
-  function openEditor(song, defaultFolder) {
-    editingId = song ? song.id : null;
-    $('editHead').textContent = song ? 'Editar canción' : 'Nueva canción';
-    $('fIn').value = song ? (song.folder || 'General') : (defaultFolder || (selFolder !== 'Todas' ? selFolder : 'General'));
-    $('tIn').value = song ? song.title : '';
-    $('lIn').value = song ? song.text : '';
-    $('delBtn').hidden = !song;
-    $('editor').hidden = false;
-    $('tIn').focus();
-  }
-
-  $('search').oninput = render;
-  $('newBtn').onclick = () => openEditor(null);
-  $('editBtn').onclick = () => openEditor(sel());
-  $('cancelBtn').onclick = () => { $('editor').hidden = true; };
-
-  $('editForm').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const saved = await api('POST', '/api/song/save', {
-        id: editingId,
-        folder: $('fIn').value.trim() || 'General',
-        title: $('tIn').value,
-        text: $('lIn').value
-      });
-      const i = songs.findIndex((s) => s.id === saved.id);
-      if (i >= 0) songs[i] = saved; else songs.push(saved);
-      selFolder = saved.folder || 'General';
-      selId = saved.id;
-      $('editor').hidden = true;
-      render();
-    } catch (err) { if (err.message !== 'PIN') alert(err.message); }
-  };
-
-  $('delBtn').onclick = async () => {
-    if (!confirm('¿Borrar esta canción?')) return;
-    try {
-      await api('POST', '/api/song/delete', { id: editingId });
-      songs = songs.filter((s) => s.id !== editingId);
-      selId = (songs[0] || {}).id || null;
-      $('editor').hidden = true;
-      render();
-    } catch (err) { if (err.message !== 'PIN') alert(err.message); }
-  };
-
-  start();
-</script>
+    renderSongFoldersChecklist(['General']);
+    loadVespers();
+    loadSongs().then(pollLoop);
+  </script>
 </body>
 </html>
