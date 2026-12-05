@@ -9,294 +9,282 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.UUID
 
-/**
- * Mismo servidor que server.js, pero dentro de la app. Sirve una sola pantalla (index.html)
- * para todos; el administrador (este móvil, o quien sepa el PIN) puede editar canciones y carpetas,
- * y todos los cambios se sincronizan con "long-poll".
- */
-@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 class ChoirServer(
-    private val ctx: Context,
-    private val pin: String,
-    private val port: Int
+    private val context: Context,
+    port: Int = 8080
 ) : NanoHTTPD(port) {
 
-    private val lock = Object()
-    private val songsFile = File(ctx.filesDir, "songs.json")
-    private val foldersFile = File(ctx.filesDir, "folders.json")
-    private var songs = JSONArray()
-    private var folders = JSONArray()
+    private val lock = Any()
+    private val prefs = context.getSharedPreferences("app_debug", Context.MODE_PRIVATE)
+    private val songsFile = File(context.filesDir, "songs.json")
+
+    private val pin: String = prefs.getString("pin", null) ?: run {
+        val generated = (1000..9999).random().toString()
+        prefs.edit().putString("pin", generated).apply()
+        generated
+    }
+
+    private var songs: MutableList<JSONObject> = loadInitialSongs()
+    private var version: Long = 1L
+    private var liveBlank: Boolean = true
     private var liveSongId: String? = null
-    private var liveIdx = 0
-    private var liveBlank = true
-    private var version = 1L
-    private var rev = 1L
-    private val seen = HashMap<String, Long>()
-    private val activeMs = 30000L
+    private var liveIdx: Int = 0
+    private val singerSeen = HashMap<String, Long>()
 
-    init {
-        songs = try {
-            val text = if (songsFile.exists()) songsFile.readText(Charsets.UTF_8)
-            else ctx.assets.open("songs.json").bufferedReader(Charsets.UTF_8).readText()
-            JSONArray(text)
-        } catch (e: Exception) {
-            JSONArray()
+    private fun loadInitialSongs(): MutableList<JSONObject> {
+        val rawText = if (songsFile.exists()) {
+            songsFile.readText(Charsets.UTF_8)
+        } else {
+            context.assets.open("songs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
-        folders = try {
-            if (foldersFile.exists()) JSONArray(foldersFile.readText(Charsets.UTF_8)) else JSONArray()
-        } catch (e: Exception) {
-            JSONArray()
-        }
-    }
-
-    // ---------- estado ----------
-
-    private fun saveSongs() = songsFile.writeText(songs.toString(), Charsets.UTF_8)
-    private fun saveFolders() = foldersFile.writeText(folders.toString(), Charsets.UTF_8)
-
-    private fun newId(): String = UUID.randomUUID().toString().take(8)
-
-    private fun stanzas(text: String): List<String> =
-        text.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotEmpty() }
-
-    private fun find(arr: JSONArray, id: String?): JSONObject? {
-        if (id.isNullOrEmpty()) return null
+        val arr = JSONArray(rawText)
+        val list = ArrayList<JSONObject>(arr.length())
         for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            if (o.getString("id") == id) return o
+            val obj = arr.optJSONObject(i) ?: continue
+            if (!obj.has("folder") || obj.optString("folder").isBlank()) {
+                obj.put("folder", "General")
+            }
+            list.add(obj)
         }
-        return null
-    }
-
-    private fun viewers(): Int {
-        val now = System.currentTimeMillis()
-        val it = seen.entries.iterator()
-        while (it.hasNext()) {
-            if (now - it.next().value > activeMs) it.remove()
+        if (!songsFile.exists()) {
+            writeSongsFile(list)
         }
-        return seen.size
+        return list
     }
 
-    private fun snapshot(): JSONObject {
-        val song = find(songs, liveSongId)
-        val liveObj = JSONObject()
-            .put("songId", if (song != null) song.getString("id") else JSONObject.NULL)
-            .put("idx", liveIdx)
-            .put("blank", liveBlank || song == null)
-        return JSONObject()
-            .put("version", version)
-            .put("rev", rev)
-            .put("live", liveObj)
-            .put("viewers", viewers())
+    private fun writeSongsFile(list: List<JSONObject>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        songsFile.writeText(arr.toString(2), Charsets.UTF_8)
     }
 
-    // Siempre dentro de synchronized(lock)
-    private fun bump(dataChanged: Boolean) {
-        version++
-        if (dataChanged) rev++
-        lock.notifyAll()
+    private fun findSong(id: String?): JSONObject? {
+        if (id.isNullOrBlank()) return null
+        return songs.firstOrNull { it.optString("id") == id }
     }
 
-    private fun touch(id: String) {
-        if (id.isEmpty()) return
-        val prev = seen[id]
-        val now = System.currentTimeMillis()
-        seen[id] = now
-        if (prev == null || now - prev > activeMs) bump(false)
+    private fun stanzas(text: String): List<String> {
+        return text.split(Regex("\\n\\s*\\n"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
     }
 
-    // ---------- utilidades HTTP ----------
-
-    private fun json(body: String, status: Response.Status = Response.Status.OK): Response {
-        val r = newFixedLengthResponse(status, "application/json; charset=utf-8", body)
-        r.addHeader("Cache-Control", "no-store")
-        return r
+    private fun bump() {
+        version += 1
+        (lock as Object).notifyAll()
     }
 
-    private fun html(name: String): Response {
-        val text = ctx.assets.open(name).bufferedReader(Charsets.UTF_8).readText()
-        val r = newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", text)
-        r.addHeader("Cache-Control", "no-store")
-        return r
+    private fun isAuthorized(session: IHTTPSession): Boolean {
+        val sentPin = session.headers["x-pin"] ?: return false
+        return sentPin == pin
     }
 
-    private fun body(session: IHTTPSession): JSONObject {
-        val files = HashMap<String, String>()
-        session.parseBody(files)
-        val raw = files["postData"] ?: return JSONObject()
-        return JSONObject(raw)
+    private fun parseBody(session: IHTTPSession): JSONObject {
+        val map = HashMap<String, String>()
+        session.parseBody(map)
+        val postData = map["postData"] ?: "{}"
+        return JSONObject(postData)
     }
 
-    private fun isLocal(s: IHTTPSession): Boolean {
-        val ip = s.remoteIpAddress ?: ""
-        return ip == "127.0.0.1" || ip == "::1" || ip == "0:0:0:0:0:0:0:1" || ip.startsWith("::ffff:127.")
+    private fun jsonResponse(
+        status: Response.IStatus,
+        body: String
+    ): Response {
+        val resp = newFixedLengthResponse(status, "application/json; charset=utf-8", body)
+        resp.addHeader("Cache-Control", "no-store")
+        return resp
     }
 
-    // Administrador: este mismo móvil, o cualquiera que sepa el PIN.
-    private fun isAdmin(s: IHTTPSession): Boolean = isLocal(s) || s.headers["x-pin"] == pin
+    private fun assetResponse(assetName: String, mimeType: String): Response {
+        val text = context.assets.open(assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val resp = newFixedLengthResponse(Response.Status.OK, mimeType, text)
+        resp.addHeader("Cache-Control", "no-store")
+        return resp
+    }
 
-    fun urls(): List<String> {
-        val out = ArrayList<String>()
-        try {
-            for (ni in NetworkInterface.getNetworkInterfaces()) {
-                if (!ni.isUp || ni.isLoopback) continue
-                for (a in ni.inetAddresses) {
-                    if (a is Inet4Address && !a.isLoopbackAddress) out.add("http://${a.hostAddress}:$port")
+    private fun localUrls(): List<String> {
+        val urls = ArrayList<String>()
+        val interfaces = NetworkInterface.getNetworkInterfaces() ?: return urls
+        while (interfaces.hasMoreElements()) {
+            val ni = interfaces.nextElement()
+            if (!ni.isUp || ni.isLoopback) continue
+            val addrs = ni.inetAddresses
+            while (addrs.hasMoreElements()) {
+                val addr = addrs.nextElement()
+                if (addr is Inet4Address && !addr.isLoopbackAddress) {
+                    val ip = addr.hostAddress ?: continue
+                    urls.add("http://$ip:$listeningPort/cantante.html")
                 }
             }
-        } catch (e: Exception) {
-            // sin red: lista vacía
         }
-        return out
+        return urls
     }
 
-    // ---------- rutas ----------
+    private fun snapshot(viewersCount: Int): JSONObject {
+        val song = findSong(liveSongId)
+        val allStanzas = if (song != null) stanzas(song.optString("text", "")) else emptyList()
+        val safeIdx = if (allStanzas.isEmpty()) 0 else liveIdx.coerceIn(0, allStanzas.lastIndex)
+        val current = if (song != null && allStanzas.isNotEmpty()) allStanzas[safeIdx] else ""
+        val next = if (song != null && safeIdx + 1 < allStanzas.size) allStanzas[safeIdx + 1] else ""
+
+        return JSONObject().apply {
+            put("version", version)
+            put("blank", liveBlank)
+            put("songId", song?.optString("id") ?: JSONObject.NULL)
+            put("title", song?.optString("title", "") ?: "")
+            put("folder", song?.optString("folder", "General") ?: "General")
+            put("idx", safeIdx)
+            put("total", allStanzas.size)
+            put("current", current)
+            put("next", next)
+            put("viewers", viewersCount)
+        }
+    }
+
+    private fun activeViewers(now: Long): Int {
+        val iterator = singerSeen.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (now - entry.value > 15_000L) {
+                iterator.remove()
+            }
+        }
+        return singerSeen.size
+    }
 
     override fun serve(session: IHTTPSession): Response {
-        val uri = session.uri
-        val get = session.method == Method.GET
-        val post = session.method == Method.POST
-        return try {
-            when {
-                get && (uri == "/" || uri == "/director") -> html("index.html")
-                get && uri == "/api/poll" -> poll(session)
-                get && uri == "/api/data" -> synchronized(lock) {
-                    json(JSONObject().put("rev", rev).put("songs", songs).put("folders", folders).toString())
-                }
-                get && uri == "/api/info" -> info(session)
-                !isAdmin(session) -> json("""{"error":"PIN incorrecto"}""", Response.Status.UNAUTHORIZED)
-                post && uri == "/api/check" -> json("""{"ok":true}""")
-                post && uri == "/api/show" -> show(body(session))
-                post && uri == "/api/song/save" -> saveSong(body(session))
-                post && uri == "/api/song/delete" -> deleteSong(body(session))
-                post && uri == "/api/folder/save" -> saveFolder(body(session))
-                post && uri == "/api/folder/delete" -> deleteFolder(body(session))
-                else -> json("""{"error":"No encontrado"}""", Response.Status.NOT_FOUND)
-            }
-        } catch (e: Exception) {
-            json(JSONObject().put("error", e.message ?: "Error").toString(), Response.Status.BAD_REQUEST)
-        }
-    }
-
-    private fun info(session: IHTTPSession): Response {
-        val o = JSONObject()
-            .put("urls", JSONArray(urls()))
-            .put("canEdit", isAdmin(session))
-        if (isLocal(session)) o.put("pin", pin)
-        return json(o.toString())
-    }
-
-    // Espera (hasta 20 s) a que cambie algo y responde con el estado actual.
-    private fun poll(session: IHTTPSession): Response {
-        val p = session.parameters
-        val v = p["v"]?.firstOrNull()?.toLongOrNull() ?: -1L
-        val c = p["c"]?.firstOrNull() ?: ""
         synchronized(lock) {
-            touch(c)
-            val deadline = System.currentTimeMillis() + 20000
-            while (v == version) {
-                val left = deadline - System.currentTimeMillis()
-                if (left <= 0) break
-                try {
-                    lock.wait(left)
-                } catch (e: InterruptedException) {
-                    break
+            val uri = session.uri ?: "/"
+            val method = session.method
+
+            if (method == Method.GET) {
+                return when (uri) {
+                    "/", "/inicio.html" -> assetResponse("inicio.html", "text/html; charset=utf-8")
+                    "/director" -> assetResponse("director.html", "text/html; charset=utf-8")
+                    "/cantante.html" -> assetResponse("cantante.html", "text/html; charset=utf-8")
+                    "/api/songs" -> {
+                        val arr = JSONArray()
+                        songs.forEach { arr.put(it) }
+                        jsonResponse(Response.Status.OK, arr.toString())
+                    }
+                    "/api/info" -> {
+                        val info = JSONObject().apply {
+                            put("urls", JSONArray(localUrls()))
+                            put("pin", pin)
+                        }
+                        jsonResponse(Response.Status.OK, info.toString())
+                    }
+                    "/api/poll" -> {
+                        val params = session.parameters
+                        val rol = params["rol"]?.firstOrNull() ?: "singer"
+                        val cid = params["c"]?.firstOrNull() ?: "anon"
+                        val clientVersion = params["v"]?.firstOrNull()?.toLongOrNull() ?: -1L
+                        val now = System.currentTimeMillis()
+
+                        if (rol == "singer") {
+                            singerSeen[cid] = now
+                        }
+
+                        val deadline = now + 25_000L
+                        while (version == clientVersion) {
+                            val remaining = deadline - System.currentTimeMillis()
+                            if (remaining <= 0L) break
+                            (lock as Object).wait(remaining)
+                        }
+
+                        val viewers = activeViewers(System.currentTimeMillis())
+                        jsonResponse(Response.Status.OK, snapshot(viewers).toString())
+                    }
+                    else -> jsonResponse(Response.Status.NOT_FOUND, """{"error":"No encontrado"}""")
                 }
             }
-            return json(snapshot().toString())
-        }
-    }
 
-    private fun show(b: JSONObject): Response = synchronized(lock) {
-        if (b.optBoolean("blank", false)) {
-            liveBlank = true
-        } else {
-            val song = find(songs, b.optString("songId"))
-                ?: return@synchronized json("""{"error":"Canción no encontrada"}""", Response.Status.NOT_FOUND)
-            val n = stanzas(song.getString("text")).size
-            liveSongId = song.getString("id")
-            liveIdx = maxOf(0, minOf(n - 1, b.optInt("idx", 0)))
-            liveBlank = n == 0
-        }
-        bump(false)
-        json(snapshot().toString())
-    }
+            if (method == Method.POST) {
+                if (!isAuthorized(session)) {
+                    return jsonResponse(Response.Status.UNAUTHORIZED, """{"error":"PIN incorrecto"}""")
+                }
 
-    private fun saveSong(b: JSONObject): Response = synchronized(lock) {
-        val title = b.optString("title").trim().take(120)
-        val text = b.optString("text").replace("\r", "")
-        if (title.isEmpty()) {
-            return@synchronized json("""{"error":"Falta el título"}""", Response.Status.BAD_REQUEST)
-        }
-        val existing = find(songs, b.optString("id"))
-        val song = existing ?: JSONObject().put("id", newId()).also { songs.put(it) }
-        song.put("title", title)
-        song.put("text", text)
-        saveSongs()
-        if (liveSongId == song.getString("id")) {
-            liveIdx = minOf(liveIdx, maxOf(0, stanzas(text).size - 1))
-        }
-        bump(true)
-        json(song.toString())
-    }
+                return when (uri) {
+                    "/api/check" -> jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    "/api/show" -> {
+                        val body = parseBody(session)
+                        if (body.has("blank")) {
+                            liveBlank = body.optBoolean("blank", false)
+                        } else {
+                            liveBlank = false
+                        }
+                        if (body.has("songId")) {
+                            liveSongId = body.optString("songId").ifBlank { null }
+                        }
+                        if (body.has("idx")) {
+                            liveIdx = body.optInt("idx", 0).coerceAtLeast(0)
+                        }
+                        bump()
+                        jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    }
+                    "/api/song/save" -> {
+                        val body = parseBody(session)
+                        val title = body.optString("title", "").trim()
+                        if (title.isEmpty()) {
+                            return jsonResponse(Response.Status.BAD_REQUEST, """{"error":"Falta el título"}""")
+                        }
+                        val folder = body.optString("folder", "General").trim().ifEmpty { "General" }
+                        val text = body.optString("text", "")
+                        val reqId = body.optString("id", "").trim()
 
-    private fun deleteSong(b: JSONObject): Response = synchronized(lock) {
-        val id = b.optString("id")
-        val kept = JSONArray()
-        for (i in 0 until songs.length()) {
-            val s = songs.getJSONObject(i)
-            if (s.getString("id") != id) kept.put(s)
-        }
-        songs = kept
-        for (i in 0 until folders.length()) {
-            val f = folders.getJSONObject(i)
-            val old = f.getJSONArray("songIds")
-            val nuevo = JSONArray()
-            for (j in 0 until old.length()) if (old.getString(j) != id) nuevo.put(old.getString(j))
-            f.put("songIds", nuevo)
-        }
-        if (liveSongId == id) {
-            liveSongId = null
-            liveIdx = 0
-            liveBlank = true
-        }
-        saveSongs()
-        saveFolders()
-        bump(true)
-        json("""{"ok":true}""")
-    }
+                        val existingIndex = if (reqId.isNotEmpty()) {
+                            songs.indexOfFirst { it.optString("id") == reqId }
+                        } else {
+                            -1
+                        }
 
-    private fun saveFolder(b: JSONObject): Response = synchronized(lock) {
-        val name = b.optString("name").trim().take(80)
-        if (name.isEmpty()) {
-            return@synchronized json("""{"error":"Falta el nombre de la carpeta"}""", Response.Status.BAD_REQUEST)
-        }
-        val given = b.optJSONArray("songIds") ?: JSONArray()
-        val ids = JSONArray()
-        val added = HashSet<String>()
-        for (i in 0 until given.length()) {
-            val id = given.optString(i)
-            if (find(songs, id) != null && added.add(id)) ids.put(id)
-        }
-        val existing = find(folders, b.optString("id"))
-        val folder = existing ?: JSONObject().put("id", newId()).also { folders.put(it) }
-        folder.put("name", name)
-        folder.put("songIds", ids)
-        saveFolders()
-        bump(true)
-        json(folder.toString())
-    }
+                        val songObj = if (existingIndex >= 0) {
+                            songs[existingIndex].apply {
+                                put("title", title)
+                                put("folder", folder)
+                                put("text", text)
+                            }
+                        } else {
+                            val generatedId = if (reqId.isNotEmpty()) {
+                                reqId
+                            } else {
+                                title.lowercase()
+                                    .replace(Regex("[^a-z0-9]+"), "-")
+                                    .trim('-') + "-" + UUID.randomUUID().toString().take(4)
+                            }
+                            JSONObject().apply {
+                                put("id", generatedId)
+                                put("title", title)
+                                put("folder", folder)
+                                put("text", text)
+                            }.also { songs.add(it) }
+                        }
 
-    private fun deleteFolder(b: JSONObject): Response = synchronized(lock) {
-        val id = b.optString("id")
-        val kept = JSONArray()
-        for (i in 0 until folders.length()) {
-            val f = folders.getJSONObject(i)
-            if (f.getString("id") != id) kept.put(f)
+                        writeSongsFile(songs)
+                        bump()
+                        jsonResponse(Response.Status.OK, songObj.toString())
+                    }
+                    "/api/song/delete" -> {
+                        val body = parseBody(session)
+                        val id = body.optString("id", "").trim()
+                        val removed = songs.removeAll { it.optString("id") == id }
+                        if (!removed) {
+                            return jsonResponse(Response.Status.NOT_FOUND, """{"error":"Canción no encontrada"}""")
+                        }
+                        if (liveSongId == id) {
+                            liveSongId = null
+                            liveBlank = true
+                            liveIdx = 0
+                        }
+                        writeSongsFile(songs)
+                        bump()
+                        jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    }
+                    else -> jsonResponse(Response.Status.NOT_FOUND, """{"error":"No encontrado"}""")
+                }
+            }
+
+            return jsonResponse(Response.Status.NOT_FOUND, """{"error":"No encontrado"}""")
         }
-        folders = kept
-        saveFolders()
-        bump(true)
-        json("""{"ok":true}""")
     }
 }
