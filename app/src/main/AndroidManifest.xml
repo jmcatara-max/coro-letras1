@@ -7,7 +7,8 @@
 
     <application
         android:allowBackup="false"
-        android:label="Letras del coro"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Ministerio de Música Voces de Magdala"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:usesCleartextTraffic="true">
 
