@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letras del coro · Inicio</title>
+<style>
+  :root {
+    --bg: #0f1520;
+    --panel: #18202e;
+    --line: #2a3447;
+    --fg: #f4f1e8;
+    --muted: #8a94a6;
+    --accent: #e8b04a;
+    --ink: #1a1405;
+    --bad: #f2994a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 16px/1.4 system-ui, -apple-system, sans-serif;
+  }
+  .wrap {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+  }
+  .card {
+    width: min(23rem, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.75rem 1.5rem;
+    display: grid;
+    gap: 1rem;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    text-align: center;
+  }
+  p.sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: .92rem;
+    text-align: center;
+  }
+  form {
+    display: grid;
+    gap: .75rem;
+  }
+  input {
+    width: 100%;
+    padding: .85rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 1.2rem;
+    text-align: center;
+    letter-spacing: .25em;
+  }
+  input:focus {
+    outline: 2px solid var(--accent);
+    border-color: var(--accent);
+  }
+  button {
+    width: 100%;
+    padding: .85rem;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--line);
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  button.skip {
+    background: transparent;
+    color: var(--fg);
+  }
+  button.skip:hover {
+    border-color: var(--muted);
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: var(--muted);
+    font-size: .85rem;
+  }
+  .divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .err {
+    margin: 0;
+    color: var(--bad);
+    font-size: .9rem;
+    text-align: center;
+    min-height: 1.2em;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Letras del coro</h1>
+      <p class="sub">Introduce el PIN si vas a dirigir o editar carpetas, o salta para ver las letras.</p>
+
+      <form id="pinForm">
+        <input id="pinIn" type="password" inputmode="numeric" placeholder="••••" autocomplete="off" required>
+        <button type="submit" class="primary">Entrar con PIN</button>
+        <p id="err" class="err" role="alert"></p>
+      </form>
+
+      <div class="divider">o si solo vas a cantar</div>
+
+      <button type="button" id="skipBtn" class="skip">Saltar (Entrar como cantante)</button>
+    </div>
+  </div>
+
+<script>
+  const pinIn = document.getElementById('pinIn');
+  const err = document.getElementById('err');
+
+  // Si ya validó el PIN en esta sesión, entra directo al director
+  if (sessionStorage.getItem('pin')) {
+    location.replace('/director');
+  }
+
+  document.getElementById('pinForm').onsubmit = async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const pin = pinIn.value.trim();
+    try {
+      const r = await fetch('/api/check', {
+        method: 'POST',
+        headers: { 'x-pin': pin }
+      });
+      if (!r.ok) {
+        err.textContent = 'PIN incorrecto';
+        pinIn.value = '';
+        pinIn.focus();
+        return;
+      }
+      sessionStorage.setItem('pin', pin);
+      location.href = '/director';
+    } catch {
+      err.textContent = 'Error de conexión con el servidor';
+    }
+  };
+
+  document.getElementById('skipBtn').onclick = () => {
+    sessionStorage.removeItem('pin');
+    location.href = '/cantante.html';
+  };
+</script>
+</body>
+</html>
