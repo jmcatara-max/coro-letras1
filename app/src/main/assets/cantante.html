@@ -3,55 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Letras del coro</title>
+<title>Letras del coro · Cantante</title>
 <style>
-  :root { --bg:#0f1520; --fg:#f4f1e8; --muted:#8a94a6; --ok:#6fcf97; --bad:#f2994a; }
-  @media (prefers-color-scheme: light) {
-    :root { --bg:#f6f7f9; --fg:#161b24; --muted:#677084; --ok:#1f8f55; --bad:#c2620a; }
-  }
+  :root { --bg:#0f1520; --panel:#18202e; --line:#2a3447; --fg:#f4f1e8; --muted:#8a94a6; --accent:#e8b04a; --ok:#6fcf97; --bad:#f2994a; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body {
     display: flex; flex-direction: column;
     background: var(--bg); color: var(--fg);
-    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-family: Georgia, "Iowan Old Style", serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   header, footer {
-    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    display: flex; justify-content: space-between; align-items: center; gap: .75rem;
     padding: .75rem 1rem; color: var(--muted); font: 500 .95rem system-ui, sans-serif;
   }
+  .btn {
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 8px; padding: .4rem .75rem; font: 500 .85rem system-ui, sans-serif; cursor: pointer;
+  }
   #title, #next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin: 0; }
-  .status { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .status { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
   .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); }
   .status.off::before { background: var(--bad); }
-  #pos { white-space: nowrap; }
+
   #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
   #lyric {
     position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
     margin: 0; padding: 0 5vw; text-align: center; font-weight: 600; line-height: 1.28;
     white-space: pre-line; overflow-wrap: anywhere;
   }
-  #lyric.idle { font-size: 1.4rem; font-weight: 400; color: var(--muted); }
+  #lyric.idle { font-size: 1.35rem; font-weight: 400; color: var(--muted); }
+
+  /* Cajón de carpetas sincronizado */
+  #drawer {
+    position: fixed; inset: 0; background: var(--bg); z-index: 15;
+    display: flex; flex-direction: column; font-family: system-ui, sans-serif;
+  }
+  .drawer-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .85rem 1rem; border-bottom: 1px solid var(--line);
+  }
+  .chips { display: flex; gap: .45rem; overflow-x: auto; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+  .chip { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .85rem; white-space: nowrap; }
+  .chip.active { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 600; }
+  .song-items { flex: 1; overflow-y: auto; padding: 1rem; display: grid; gap: .5rem; align-content: start; }
+  .song-item {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: .85rem 1rem; text-align: left; color: var(--fg); font-size: 1rem;
+  }
+  .song-view { padding: 1rem; overflow-y: auto; flex: 1; white-space: pre-line; font-family: Georgia, serif; font-size: 1.25rem; line-height: 1.45; }
 </style>
 </head>
 <body>
   <header>
+    <button class="btn" id="openFoldersBtn">Carpetas</button>
     <span id="title"></span>
     <span id="status" class="status"><span id="statusText"></span></span>
   </header>
+
   <main id="stage"><p id="lyric" aria-live="polite">Esperando al director…</p></main>
+
   <footer>
     <p id="next"></p>
     <span id="pos"></span>
+    <button class="btn" id="pinShortcutBtn" title="Entrar con PIN">PIN</button>
   </footer>
+
+  <!-- Vista de carpetas sincronizadas -->
+  <div id="drawer" hidden>
+    <div class="drawer-head">
+      <strong id="drawerTitle">Carpetas del coro</strong>
+      <button class="btn" id="closeDrawerBtn">Volver a directo</button>
+    </div>
+    <div class="chips" id="folderChips"></div>
+    <div class="song-items" id="folderSongs"></div>
+    <div class="song-view" id="localSongView" hidden></div>
+  </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), lyric = $('lyric');
-  let last = null;
+  let last = null, songs = [], activeFolder = 'Todas', localSong = null;
 
-  // Busca el tamaño de letra más grande que cabe en pantalla.
   function fit() {
     if (lyric.classList.contains('idle')) { lyric.style.fontSize = ''; return; }
     let lo = 14, hi = 180;
@@ -67,7 +102,7 @@
   function render(s) {
     last = s;
     const idle = s.blank || !s.current;
-    $('title').textContent = s.title;
+    $('title').textContent = s.title || '';
     lyric.classList.toggle('idle', idle);
     lyric.textContent = idle ? (s.songId ? '' : 'Esperando al director…') : s.current;
     $('next').textContent = !idle && s.next ? 'Sigue: ' + s.next.split('\n').slice(0, 2).join(' / ') : '';
@@ -75,25 +110,78 @@
     fit();
   }
 
+  function renderDrawer() {
+    const folders = ['Todas', ...new Set(songs.map(s => (s.folder && s.folder.trim()) ? s.folder.trim() : 'General'))];
+    const chips = $('folderChips');
+    chips.textContent = '';
+    folders.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (activeFolder === f && !localSong ? ' active' : '');
+      b.textContent = f;
+      b.onclick = () => { activeFolder = f; localSong = null; renderDrawer(); };
+      chips.append(b);
+    });
+
+    if (localSong) {
+      $('drawerTitle').textContent = localSong.title;
+      $('folderSongs').hidden = true;
+      $('localSongView').hidden = false;
+      $('localSongView').textContent = localSong.text;
+      return;
+    }
+
+    $('drawerTitle').textContent = 'Carpetas del coro';
+    $('localSongView').hidden = true;
+    const list = $('folderSongs');
+    list.hidden = false;
+    list.textContent = '';
+
+    songs
+      .filter(s => activeFolder === 'Todas' || ((s.folder || 'General') === activeFolder))
+      .forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'song-item';
+        b.textContent = s.title + (s.folder ? ' · ' + s.folder : '');
+        b.onclick = () => { localSong = s; renderDrawer(); };
+        list.append(b);
+      });
+  }
+
+  async function refreshSongs() {
+    try {
+      songs = await (await fetch('/api/songs', { cache: 'no-store' })).json();
+      if (!$('drawer').hidden) renderDrawer();
+    } catch {}
+  }
+
+  $('openFoldersBtn').onclick = async () => { await refreshSongs(); $('drawer').hidden = false; renderDrawer(); };
+  $('closeDrawerBtn').onclick = () => { $('drawer').hidden = true; localSong = null; };
+  $('pinShortcutBtn').onclick = () => { location.href = '/inicio.html'; };
+
   function setOnline(on) {
     $('status').classList.toggle('off', !on);
     $('statusText').textContent = on ? '' : 'Reconectando…';
   }
 
-  // Sincronización: pregunta al servidor y este responde en cuanto cambia la letra.
   const cid = Math.random().toString(36).slice(2, 10);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function loop() {
     let v = -1;
+    await refreshSongs();
     for (;;) {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 30000);
       try {
         const r = await fetch('/api/poll?rol=singer&c=' + cid + '&v=' + v, { signal: ctl.signal, cache: 'no-store' });
         const s = await r.json();
-        v = s.version; setOnline(true); render(s);
-      } catch (e) {
-        setOnline(false); await sleep(1500);
+        // Si el director editó canciones o carpetas, recarga automáticamente
+        if (v !== -1 && s.version !== v) await refreshSongs();
+        v = s.version;
+        setOnline(true);
+        render(s);
+      } catch {
+        setOnline(false);
+        await sleep(1500);
       } finally { clearTimeout(timer); }
     }
   }
