@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.util.Calendar
 import java.util.UUID
 
 class ChoirServer(
@@ -15,17 +16,167 @@ class ChoirServer(
 ) : NanoHTTPD(port) {
 
     private val lock = Any()
+    private val prefs = context.getSharedPreferences("choir_prefs", Context.MODE_PRIVATE)
     private val songsFile = File(context.filesDir, "songs.json")
+    private val vespersFile = File(context.filesDir, "vespers_catholic.json")
 
     private val appName: String = "Ministerio de Música Voces de Magdala"
     private val pin: String = "2208"
 
     private var songs: MutableList<JSONObject> = loadInitialSongs()
+    private var vespersByDay: MutableMap<String, JSONObject> = loadInitialVespers()
+    private var dayFolder: String? = prefs.getString("day_folder", null)?.trim()?.ifEmpty { null }
     private var version: Long = 1L
     private var liveBlank: Boolean = true
     private var liveSongId: String? = null
     private var liveIdx: Int = 0
     private val singerSeen = HashMap<String, Long>()
+
+    private val dayKeys = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+
+    private fun defaultVespersMap(): MutableMap<String, JSONObject> {
+        val map = LinkedHashMap<String, JSONObject>()
+
+        fun entry(dayName: String, title: String, summary: String): JSONObject {
+            return JSONObject().apply {
+                put("dayName", dayName)
+                put("title", title)
+                put("text", """
+VÍSPERAS CATÓLICAS · $dayName ($title)
+
+1. Introducción
+Dios mío, ven en mi auxilio.
+Señor, date prisa en socorrerme.
+Gloria al Padre, y al Hijo, y al Espíritu Santo...
+
+2. Himno de la tarde
+Cae la tarde y el Señor reúne a su Iglesia en oración.
+
+3. Salmodia y cántico
+Alabanza a Dios por la jornada vivida y confianza en su misericordia.
+
+4. Lectura breve y responsorio
+Escucha de la Palabra del Señor y respuesta de la asamblea.
+
+5. Cántico evangélico (Magníficat)
+Proclama mi alma la grandeza del Señor... (con su antífona propia del día).
+
+6. Preces y Padrenuestro
+Súplicas por la Iglesia, el mundo y los hermanos, concluyendo con el Padrenuestro.
+
+7. Oración conclusiva y despedida
+Oración final de la tarde.
+El Señor nos bendiga, nos guarde de todo mal y nos lleve a la vida eterna. Amén.
+
+Notas del día: $summary
+                """.trimIndent())
+            }
+        }
+
+        map["sunday"] = entry("Domingo", "Vísperas del Domingo", "Día del Señor y resurrección de Cristo.")
+        map["monday"] = entry("Lunes", "Vísperas de la Feria I · Semana I", "Inicio de la semana litúrgica.")
+        map["tuesday"] = entry("Martes", "Vísperas de la Feria II · Semana I", "Oración vespertina católica del martes.")
+        map["wednesday"] = entry("Miércoles", "Vísperas de la Feria III · Semana I", "Oración vespertina católica del miércoles.")
+        map["thursday"] = entry("Jueves", "Vísperas de la Feria IV · Semana I", "Día de acción de gracias eucarística.")
+        map["friday"] = entry("Viernes", "Vísperas de la Feria V · Semana I", "Memoria de la pasión redentora del Señor.")
+        map["saturday"] = entry("Sábado", "Vísperas del Sábado / I Vísperas del Domingo", "Preparación del día del Señor y memoria mariana.")
+        return map
+    }
+
+    private fun loadInitialVespers(): MutableMap<String, JSONObject> {
+        val base = defaultVespersMap()
+        if (!vespersFile.exists()) {
+            writeVespersFile(base)
+            return base
+        }
+        return try {
+            val root = JSONObject(vespersFile.readText(Charsets.UTF_8))
+            for (key in dayKeys) {
+                val obj = root.optJSONObject(key)
+                if (obj != null) {
+                    val fallback = base[key]!!
+                    base[key] = JSONObject().apply {
+                        put("dayName", obj.optString("dayName", fallback.optString("dayName")))
+                        put("title", obj.optString("title", fallback.optString("title")))
+                        put("text", obj.optString("text", fallback.optString("text")))
+                    }
+                }
+            }
+            base
+        } catch (_: Exception) {
+            base
+        }
+    }
+
+    private fun writeVespersFile(map: Map<String, JSONObject>) {
+        val root = JSONObject()
+        for (key in dayKeys) {
+            map[key]?.let { root.put(key, it) }
+        }
+        vespersFile.writeText(root.toString(2), Charsets.UTF_8)
+    }
+
+    private fun todayKey(): String {
+        return when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> "sunday"
+            Calendar.MONDAY -> "monday"
+            Calendar.TUESDAY -> "tuesday"
+            Calendar.WEDNESDAY -> "wednesday"
+            Calendar.THURSDAY -> "thursday"
+            Calendar.FRIDAY -> "friday"
+            Calendar.SATURDAY -> "saturday"
+            else -> "sunday"
+        }
+    }
+
+    private fun todayVespersJson(): JSONObject {
+        val key = todayKey()
+        val obj = vespersByDay[key] ?: defaultVespersMap()[key]!!
+        return JSONObject().apply {
+            put("dayKey", key)
+            put("dayName", obj.optString("dayName", ""))
+            put("title", obj.optString("title", ""))
+            put("text", obj.optString("text", ""))
+        }
+    }
+
+    private fun allVespersJson(): JSONObject {
+        val root = JSONObject()
+        for (key in dayKeys) {
+            vespersByDay[key]?.let { root.put(key, it) }
+        }
+        return root
+    }
+
+    private fun normalizeFolders(rawFolders: List<String>): List<String> {
+        val cleaned = rawFolders
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        return if (cleaned.isEmpty()) listOf("General") else cleaned
+    }
+
+    private fun extractFolders(obj: JSONObject): List<String> {
+        val list = ArrayList<String>()
+        val arr = obj.optJSONArray("folders")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val item = arr.optString(i, "").trim()
+                if (item.isNotEmpty()) list.add(item)
+            }
+        }
+        val singleFolder = obj.optString("folder", "").trim()
+        if (singleFolder.isNotEmpty()) {
+            list.add(singleFolder)
+        }
+        return normalizeFolders(list)
+    }
+
+    private fun applyFolders(obj: JSONObject, folderList: List<String>) {
+        val normalized = normalizeFolders(folderList)
+        obj.put("folders", JSONArray(normalized))
+        obj.put("folder", normalized.first())
+    }
 
     private fun loadInitialSongs(): MutableList<JSONObject> {
         val rawText = if (songsFile.exists()) {
@@ -37,9 +188,7 @@ class ChoirServer(
         val list = ArrayList<JSONObject>(arr.length())
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
-            if (!obj.has("folder") || obj.optString("folder").isBlank()) {
-                obj.put("folder", "General")
-            }
+            applyFolders(obj, extractFolders(obj))
             list.add(obj)
         }
         if (!songsFile.exists()) {
@@ -116,19 +265,39 @@ class ChoirServer(
         return urls
     }
 
+    private fun dayFolderSongsArray(): JSONArray {
+        val arr = JSONArray()
+        val target = dayFolder
+        if (target.isNullOrBlank()) return arr
+        songs.forEach { obj ->
+            val folders = extractFolders(obj)
+            if (folders.contains(target)) {
+                applyFolders(obj, folders)
+                arr.put(obj)
+            }
+        }
+        return arr
+    }
+
     private fun snapshot(viewersCount: Int): JSONObject {
         val song = findSong(liveSongId)
         val allStanzas = if (song != null) stanzas(song.optString("text", "")) else emptyList()
         val safeIdx = if (allStanzas.isEmpty()) 0 else liveIdx.coerceIn(0, allStanzas.lastIndex)
         val current = if (song != null && allStanzas.isNotEmpty()) allStanzas[safeIdx] else ""
         val next = if (song != null && safeIdx + 1 < allStanzas.size) allStanzas[safeIdx + 1] else ""
+        val songFolders = if (song != null) extractFolders(song) else listOf("General")
 
         return JSONObject().apply {
             put("version", version)
             put("blank", liveBlank)
             put("songId", song?.optString("id") ?: JSONObject.NULL)
             put("title", song?.optString("title", "") ?: "")
-            put("folder", song?.optString("folder", "General") ?: "General")
+            put("fullText", song?.optString("text", "") ?: "")
+            put("folder", songFolders.first())
+            put("folders", JSONArray(songFolders))
+            put("dayFolder", dayFolder ?: JSONObject.NULL)
+            put("daySongs", dayFolderSongsArray())
+            put("todayVespers", todayVespersJson())
             put("idx", safeIdx)
             put("total", allStanzas.size)
             put("current", current)
@@ -160,14 +329,25 @@ class ChoirServer(
                     "/cantante.html" -> assetResponse("cantante.html", "text/html; charset=utf-8")
                     "/api/songs" -> {
                         val arr = JSONArray()
-                        songs.forEach { arr.put(it) }
+                        songs.forEach { obj ->
+                            applyFolders(obj, extractFolders(obj))
+                            arr.put(obj)
+                        }
                         jsonResponse(Response.Status.OK, arr.toString())
+                    }
+                    "/api/vespers" -> {
+                        val resp = JSONObject().apply {
+                            put("today", todayVespersJson())
+                            put("days", allVespersJson())
+                        }
+                        jsonResponse(Response.Status.OK, resp.toString())
                     }
                     "/api/info" -> {
                         val info = JSONObject().apply {
                             put("appName", appName)
                             put("urls", JSONArray(localUrls()))
                             put("pin", pin)
+                            put("dayFolder", dayFolder ?: JSONObject.NULL)
                         }
                         jsonResponse(Response.Status.OK, info.toString())
                     }
@@ -203,6 +383,32 @@ class ChoirServer(
 
                 return when (uri) {
                     "/api/check" -> jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    "/api/vespers/save" -> {
+                        val body = parseBody(session)
+                        val dayKey = body.optString("dayKey", todayKey()).trim().lowercase()
+                        if (dayKey !in dayKeys) {
+                            return jsonResponse(Response.Status.BAD_REQUEST, """{"error":"Día no válido"}""")
+                        }
+                        val currentEntry = vespersByDay[dayKey] ?: defaultVespersMap()[dayKey]!!
+                        val title = body.optString("title", currentEntry.optString("title")).trim()
+                        val text = body.optString("text", currentEntry.optString("text"))
+                        vespersByDay[dayKey] = JSONObject().apply {
+                            put("dayName", currentEntry.optString("dayName"))
+                            put("title", if (title.isEmpty()) currentEntry.optString("title") else title)
+                            put("text", text)
+                        }
+                        writeVespersFile(vespersByDay)
+                        bump()
+                        jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    }
+                    "/api/day-folder" -> {
+                        val body = parseBody(session)
+                        val folderVal = body.optString("folder", "").trim()
+                        dayFolder = folderVal.ifEmpty { null }
+                        prefs.edit().putString("day_folder", dayFolder).apply()
+                        bump()
+                        jsonResponse(Response.Status.OK, """{"ok":true,"dayFolder":${if (dayFolder != null) JSONObject.quote(dayFolder) else "null"}}""")
+                    }
                     "/api/show" -> {
                         val body = parseBody(session)
                         if (body.has("blank")) {
@@ -225,7 +431,7 @@ class ChoirServer(
                         if (title.isEmpty()) {
                             return jsonResponse(Response.Status.BAD_REQUEST, """{"error":"Falta el título"}""")
                         }
-                        val folder = body.optString("folder", "General").trim().ifEmpty { "General" }
+                        val folderList = extractFolders(body)
                         val text = body.optString("text", "")
                         val reqId = body.optString("id", "").trim()
 
@@ -238,7 +444,7 @@ class ChoirServer(
                         val songObj = if (existingIndex >= 0) {
                             songs[existingIndex].apply {
                                 put("title", title)
-                                put("folder", folder)
+                                applyFolders(this, folderList)
                                 put("text", text)
                             }
                         } else {
@@ -252,7 +458,7 @@ class ChoirServer(
                             JSONObject().apply {
                                 put("id", generatedId)
                                 put("title", title)
-                                put("folder", folder)
+                                applyFolders(this, folderList)
                                 put("text", text)
                             }.also { songs.add(it) }
                         }
@@ -260,6 +466,17 @@ class ChoirServer(
                         writeSongsFile(songs)
                         bump()
                         jsonResponse(Response.Status.OK, songObj.toString())
+                    }
+                    "/api/song/folders" -> {
+                        val body = parseBody(session)
+                        val id = body.optString("id", "").trim()
+                        val song = findSong(id)
+                            ?: return jsonResponse(Response.Status.NOT_FOUND, """{"error":"Canción no encontrada"}""")
+                        val folderList = extractFolders(body)
+                        applyFolders(song, folderList)
+                        writeSongsFile(songs)
+                        bump()
+                        jsonResponse(Response.Status.OK, song.toString())
                     }
                     "/api/song/delete" -> {
                         val body = parseBody(session)
