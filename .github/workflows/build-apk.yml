@@ -16,6 +16,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Convierte logo.png (en la raíz del repositorio) en el icono de la app.
+      - name: Preparar icono de la app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          CONV=$(command -v magick || command -v convert)
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            mkdir -p app/src/main/res/mipmap-$d
+            $CONV logo.png -resize ${s}x${s} app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+          grep -q 'android:icon' app/src/main/AndroidManifest.xml || sed -i 's|<application|<application android:icon="@mipmap/ic_launcher"|' app/src/main/AndroidManifest.xml
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
