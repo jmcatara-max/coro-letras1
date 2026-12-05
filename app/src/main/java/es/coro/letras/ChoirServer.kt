@@ -1,4 +1,3 @@
-
 package es.coro.letras
 
 import android.content.Context
@@ -8,749 +7,280 @@ import org.json.JSONObject
 import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.util.Calendar
 import java.util.UUID
 
+/**
+ * Servidor del cancionero (Ministerio de Música Voces de Magdala), dentro de la app.
+ * Sirve una sola pantalla (index.html) para todos. Solo quien manda la contraseña del
+ * director puede crear/editar/borrar canciones y carpetas; los cambios llegan solos a todos
+ * los demás (long-poll).
+ */
+@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 class ChoirServer(
-    private val context: Context,
-    port: Int = 8080
+    private val ctx: Context,
+    private val port: Int
 ) : NanoHTTPD(port) {
 
-    private val lock = Any()
-
-    private val prefs = context.getSharedPreferences(
-        "choir_prefs",
-        Context.MODE_PRIVATE
-    )
-
-    private val songsFile = File(context.filesDir, "songs.json")
-    private val vespersFile = File(context.filesDir, "vespers_catholic.json")
-
-    // IMPORTANTE: debe declararse antes de cargar las vísperas.
-    private val dayKeys = listOf(
-        "sunday",
-        "monday",
-        "tuesday",
-        "wednesday",
-        "thursday",
-        "friday",
-        "saturday"
-    )
-
-    private val appName: String = "Ministerio de Música Voces de Magdala"
-    private val pin: String = "2208"
-
-    private var songs: MutableList<JSONObject> = loadInitialSongs()
-    private var vespersByDay: MutableMap<String, JSONObject> = loadInitialVespers()
-
-    private var dayFolder: String? =
-        prefs.getString("day_folder", null)?.trim()?.ifEmpty { null }
-
-    private var version: Long = 1L
-    private var liveBlank: Boolean = true
-    private var liveSongId: String? = null
-    private var liveIdx: Int = 0
-
-    private val singerSeen = HashMap<String, Long>()
-
-    private fun defaultVespersMap(): MutableMap<String, JSONObject> {
-        val map = LinkedHashMap<String, JSONObject>()
-
-        fun entry(dayName: String, title: String, summary: String): JSONObject {
-            return JSONObject().apply {
-                put("dayName", dayName)
-                put("title", title)
-                put("text", """
-VÍSPERAS CATÓLICAS · $dayName ($title)
-
-1. Introducción
-Dios mío, ven en mi auxilio.
-Señor, date prisa en socorrerme.
-Gloria al Padre, y al Hijo, y al Espíritu Santo...
-
-2. Himno de la tarde
-Cae la tarde y el Señor reúne a su Iglesia en oración.
-
-3. Salmodia y cántico
-Alabanza a Dios por la jornada vivida y confianza en su misericordia.
-
-4. Lectura breve y responsorio
-Escucha de la Palabra del Señor y respuesta de la asamblea.
-
-5. Cántico evangélico (Magníficat)
-Proclama mi alma la grandeza del Señor... (con su antífona propia del día).
-
-6. Preces y Padrenuestro
-Súplicas por la Iglesia, el mundo y los hermanos, concluyendo con el Padrenuestro.
-
-7. Oración conclusiva y despedida
-Oración final de la tarde.
-El Señor nos bendiga, nos guarde de todo mal y nos lleve a la vida eterna. Amén.
-
-Notas del día: $summary
-                """.trimIndent())
-            }
-        }
-
-        map["sunday"] = entry(
-            "Domingo",
-            "Vísperas del Domingo",
-            "Día del Señor y resurrección de Cristo."
-        )
-
-        map["monday"] = entry(
-            "Lunes",
-            "Vísperas de la Feria I · Semana I",
-            "Inicio de la semana litúrgica."
-        )
-
-        map["tuesday"] = entry(
-            "Martes",
-            "Vísperas de la Feria II · Semana I",
-            "Oración vespertina católica del martes."
-        )
-
-        map["wednesday"] = entry(
-            "Miércoles",
-            "Vísperas de la Feria III · Semana I",
-            "Oración vespertina católica del miércoles."
-        )
-
-        map["thursday"] = entry(
-            "Jueves",
-            "Vísperas de la Feria IV · Semana I",
-            "Día de acción de gracias eucarística."
-        )
-
-        map["friday"] = entry(
-            "Viernes",
-            "Vísperas de la Feria V · Semana I",
-            "Memoria de la pasión redentora del Señor."
-        )
-
-        map["saturday"] = entry(
-            "Sábado",
-            "Vísperas del Sábado / I Vísperas del Domingo",
-            "Preparación del día del Señor y memoria mariana."
-        )
-
-        return map
+    companion object {
+        // Contraseña del director. Para cambiarla, edita este valor y vuelve a compilar.
+        const val PIN = "2208"
     }
 
-    private fun loadInitialVespers(): MutableMap<String, JSONObject> {
-        val base = defaultVespersMap()
+    private val lock = Object()
+    private val songsFile = File(ctx.filesDir, "songs.json")
+    private val foldersFile = File(ctx.filesDir, "folders.json")
+    private var songs = JSONArray()
+    private var folders = JSONArray()
+    private var version = 1L
+    private var rev = 1L
+    private val seen = HashMap<String, Long>()
+    private val fails = HashMap<String, MutableList<Long>>()
+    private val activeMs = 30000L
 
-        if (!vespersFile.exists()) {
-            writeVespersFile(base)
-            return base
+    init {
+        songs = try {
+            val text = if (songsFile.exists()) songsFile.readText(Charsets.UTF_8)
+            else ctx.assets.open("songs.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONArray(text)
+        } catch (e: Exception) {
+            JSONArray()
         }
-
-        return try {
-            val root = JSONObject(vespersFile.readText(Charsets.UTF_8))
-
-            for (key in dayKeys) {
-                val obj = root.optJSONObject(key)
-
-                if (obj != null) {
-                    val fallback = base[key]!!
-
-                    base[key] = JSONObject().apply {
-                        put("dayName", obj.optString("dayName", fallback.optString("dayName")))
-                        put("title", obj.optString("title", fallback.optString("title")))
-                        put("text", obj.optString("text", fallback.optString("text")))
-                    }
-                }
-            }
-
-            base
-        } catch (_: Exception) {
-            base
+        folders = try {
+            if (foldersFile.exists()) JSONArray(foldersFile.readText(Charsets.UTF_8)) else JSONArray()
+        } catch (e: Exception) {
+            JSONArray()
         }
     }
 
-    private fun writeVespersFile(map: Map<String, JSONObject>) {
-        val root = JSONObject()
+    // ---------- estado ----------
 
-        for (key in dayKeys) {
-            map[key]?.let { root.put(key, it) }
-        }
+    private fun saveSongs() = songsFile.writeText(songs.toString(), Charsets.UTF_8)
+    private fun saveFolders() = foldersFile.writeText(folders.toString(), Charsets.UTF_8)
+    private fun newId(): String = UUID.randomUUID().toString().take(8)
 
-        vespersFile.writeText(root.toString(2), Charsets.UTF_8)
-    }
-
-    private fun todayKey(): String {
-        return when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
-            Calendar.SUNDAY -> "sunday"
-            Calendar.MONDAY -> "monday"
-            Calendar.TUESDAY -> "tuesday"
-            Calendar.WEDNESDAY -> "wednesday"
-            Calendar.THURSDAY -> "thursday"
-            Calendar.FRIDAY -> "friday"
-            Calendar.SATURDAY -> "saturday"
-            else -> "sunday"
-        }
-    }
-
-    private fun todayVespersJson(): JSONObject {
-        val key = todayKey()
-        val obj = vespersByDay[key] ?: defaultVespersMap()[key]!!
-
-        return JSONObject().apply {
-            put("dayKey", key)
-            put("dayName", obj.optString("dayName", ""))
-            put("title", obj.optString("title", ""))
-            put("text", obj.optString("text", ""))
-        }
-    }
-
-    private fun allVespersJson(): JSONObject {
-        val root = JSONObject()
-
-        for (key in dayKeys) {
-            vespersByDay[key]?.let { root.put(key, it) }
-        }
-
-        return root
-    }
-
-    private fun normalizeFolders(rawFolders: List<String>): List<String> {
-        val cleaned = rawFolders
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-
-        return if (cleaned.isEmpty()) listOf("General") else cleaned
-    }
-
-    private fun extractFolders(obj: JSONObject): List<String> {
-        val list = ArrayList<String>()
-        val arr = obj.optJSONArray("folders")
-
-        if (arr != null) {
-            for (i in 0 until arr.length()) {
-                val item = arr.optString(i, "").trim()
-                if (item.isNotEmpty()) list.add(item)
-            }
-        }
-
-        val singleFolder = obj.optString("folder", "").trim()
-
-        if (singleFolder.isNotEmpty()) {
-            list.add(singleFolder)
-        }
-
-        return normalizeFolders(list)
-    }
-
-    private fun applyFolders(obj: JSONObject, folderList: List<String>) {
-        val normalized = normalizeFolders(folderList)
-        obj.put("folders", JSONArray(normalized))
-        obj.put("folder", normalized.first())
-    }
-
-    private fun loadInitialSongs(): MutableList<JSONObject> {
-        val rawText = if (songsFile.exists()) {
-            songsFile.readText(Charsets.UTF_8)
-        } else {
-            context.assets.open("songs.json")
-                .bufferedReader(Charsets.UTF_8)
-                .use { it.readText() }
-        }
-
-        val arr = JSONArray(rawText)
-        val list = ArrayList<JSONObject>(arr.length())
-
+    private fun find(arr: JSONArray, id: String?): JSONObject? {
+        if (id.isNullOrEmpty()) return null
         for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            applyFolders(obj, extractFolders(obj))
-            list.add(obj)
+            val o = arr.getJSONObject(i)
+            if (o.getString("id") == id) return o
         }
+        return null
+    }
 
-        if (!songsFile.exists()) {
-            writeSongsFile(list)
+    private fun viewers(): Int {
+        val now = System.currentTimeMillis()
+        val it = seen.entries.iterator()
+        while (it.hasNext()) {
+            if (now - it.next().value > activeMs) it.remove()
         }
-
-        return list
+        return seen.size
     }
 
-    private fun writeSongsFile(list: List<JSONObject>) {
-        val arr = JSONArray()
-        list.forEach { arr.put(it) }
-        songsFile.writeText(arr.toString(2), Charsets.UTF_8)
+    private fun snapshot(): JSONObject =
+        JSONObject().put("version", version).put("rev", rev).put("viewers", viewers())
+
+    // Siempre dentro de synchronized(lock)
+    private fun bump(dataChanged: Boolean) {
+        version++
+        if (dataChanged) rev++
+        lock.notifyAll()
     }
 
-    private fun findSong(id: String?): JSONObject? {
-        if (id.isNullOrBlank()) return null
-        return songs.firstOrNull { it.optString("id") == id }
+    private fun touch(id: String) {
+        if (id.isEmpty()) return
+        val prev = seen[id]
+        val now = System.currentTimeMillis()
+        seen[id] = now
+        if (prev == null || now - prev > activeMs) bump(false)
     }
 
-    private fun stanzas(text: String): List<String> {
-        return text.split(Regex("\\n\\s*\\n"))
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
+    // ---------- utilidades HTTP ----------
+
+    private fun json(body: String, status: Response.Status = Response.Status.OK): Response {
+        val r = newFixedLengthResponse(status, "application/json; charset=utf-8", body)
+        r.addHeader("Cache-Control", "no-store")
+        r.addHeader("Access-Control-Allow-Origin", "*")
+        return r
     }
 
-    private fun bump() {
-        version += 1
-        (lock as Object).notifyAll()
+    private fun html(name: String): Response {
+        val text = ctx.assets.open(name).bufferedReader(Charsets.UTF_8).readText()
+        val r = newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", text)
+        r.addHeader("Cache-Control", "no-store")
+        return r
     }
 
-    private fun isAuthorized(session: IHTTPSession): Boolean {
-        val sentPin = (
-            session.headers["x-pin"]
-                ?: session.headers["X-Pin"]
-                ?: ""
-            ).trim()
-
-        return sentPin == pin
+    private fun body(session: IHTTPSession): JSONObject {
+        val files = HashMap<String, String>()
+        session.parseBody(files)
+        val raw = files["postData"] ?: return JSONObject()
+        return JSONObject(raw)
     }
 
-    private fun parseBody(session: IHTTPSession): JSONObject {
-        val map = HashMap<String, String>()
-        session.parseBody(map)
-        val postData = map["postData"] ?: "{}"
-        return JSONObject(postData)
+    // 1 = contraseña correcta, 2 = demasiados intentos fallidos, 0 = no es director
+    private fun adminStatus(s: IHTTPSession): Int {
+        val given = s.headers["x-pin"]
+        if (given.isNullOrEmpty()) return 0
+        val ip = s.remoteIpAddress ?: ""
+        val now = System.currentTimeMillis()
+        synchronized(fails) {
+            val recent = (fails[ip] ?: mutableListOf()).filter { now - it < 60000 }.toMutableList()
+            if (recent.size >= 5) {
+                fails[ip] = recent
+                return 2
+            }
+            if (given == PIN) {
+                fails.remove(ip)
+                return 1
+            }
+            recent.add(now)
+            fails[ip] = recent
+            return 0
+        }
     }
 
-    private fun jsonResponse(
-        status: Response.IStatus,
-        body: String
-    ): Response {
-        val resp = newFixedLengthResponse(
-            status,
-            "application/json; charset=utf-8",
-            body
-        )
-
-        resp.addHeader("Cache-Control", "no-store")
-        return resp
-    }
-
-    private fun assetResponse(assetName: String, mimeType: String): Response {
-        val text = context.assets.open(assetName)
-            .bufferedReader(Charsets.UTF_8)
-            .use { it.readText() }
-
-        val resp = newFixedLengthResponse(
-            Response.Status.OK,
-            mimeType,
-            text
-        )
-
-        resp.addHeader("Cache-Control", "no-store")
-        return resp
-    }
-
-    private fun localUrls(): List<String> {
-        val urls = ArrayList<String>()
-        val interfaces = NetworkInterface.getNetworkInterfaces() ?: return urls
-
-        while (interfaces.hasMoreElements()) {
-            val ni = interfaces.nextElement()
-
-            if (!ni.isUp || ni.isLoopback) continue
-
-            val addrs = ni.inetAddresses
-
-            while (addrs.hasMoreElements()) {
-                val addr = addrs.nextElement()
-
-                if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                    val ip = addr.hostAddress ?: continue
-                    urls.add("http://$ip:$listeningPort/cantante.html")
+    fun urls(): List<String> {
+        val out = ArrayList<String>()
+        try {
+            for (ni in NetworkInterface.getNetworkInterfaces()) {
+                if (!ni.isUp || ni.isLoopback) continue
+                for (a in ni.inetAddresses) {
+                    if (a is Inet4Address && !a.isLoopbackAddress) out.add("http://${a.hostAddress}:$port")
                 }
             }
+        } catch (e: Exception) {
+            // sin red: lista vacía
         }
-
-        return urls
+        return out
     }
 
-    private fun dayFolderSongsArray(): JSONArray {
-        val arr = JSONArray()
-        val target = dayFolder
-
-        if (target.isNullOrBlank()) return arr
-
-        songs.forEach { obj ->
-            val folders = extractFolders(obj)
-
-            if (folders.contains(target)) {
-                applyFolders(obj, folders)
-                arr.put(obj)
-            }
-        }
-
-        return arr
-    }
-
-    private fun snapshot(viewersCount: Int): JSONObject {
-        val song = findSong(liveSongId)
-
-        val allStanzas = if (song != null) {
-            stanzas(song.optString("text", ""))
-        } else {
-            emptyList()
-        }
-
-        val safeIdx = if (allStanzas.isEmpty()) {
-            0
-        } else {
-            liveIdx.coerceIn(0, allStanzas.lastIndex)
-        }
-
-        val current = if (song != null && allStanzas.isNotEmpty()) {
-            allStanzas[safeIdx]
-        } else {
-            ""
-        }
-
-        val next = if (song != null && safeIdx + 1 < allStanzas.size) {
-            allStanzas[safeIdx + 1]
-        } else {
-            ""
-        }
-
-        val songFolders = if (song != null) {
-            extractFolders(song)
-        } else {
-            listOf("General")
-        }
-
-        return JSONObject().apply {
-            put("version", version)
-            put("blank", liveBlank)
-            put("songId", song?.optString("id") ?: JSONObject.NULL)
-            put("title", song?.optString("title", "") ?: "")
-            put("fullText", song?.optString("text", "") ?: "")
-            put("folder", songFolders.first())
-            put("folders", JSONArray(songFolders))
-            put("dayFolder", dayFolder ?: JSONObject.NULL)
-            put("daySongs", dayFolderSongsArray())
-            put("todayVespers", todayVespersJson())
-            put("idx", safeIdx)
-            put("total", allStanzas.size)
-            put("current", current)
-            put("next", next)
-            put("viewers", viewersCount)
-        }
-    }
-
-    private fun activeViewers(now: Long): Int {
-        val iterator = singerSeen.entries.iterator()
-
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-
-            if (now - entry.value > 15_000L) {
-                iterator.remove()
-            }
-        }
-
-        return singerSeen.size
-    }
+    // ---------- rutas ----------
 
     override fun serve(session: IHTTPSession): Response {
-        synchronized(lock) {
-            val uri = session.uri ?: "/"
-            val method = session.method
-
-            if (method == Method.GET) {
-                return when (uri) {
-
-                    "/", "/inicio.html" ->
-                        assetResponse("inicio.html", "text/html; charset=utf-8")
-
-                    "/director" ->
-                        assetResponse("director.html", "text/html; charset=utf-8")
-
-                    "/cantante.html" ->
-                        assetResponse("cantante.html", "text/html; charset=utf-8")
-
-                    "/api/songs" -> {
-                        val arr = JSONArray()
-
-                        songs.forEach { obj ->
-                            applyFolders(obj, extractFolders(obj))
-                            arr.put(obj)
-                        }
-
-                        jsonResponse(Response.Status.OK, arr.toString())
+        val uri = session.uri
+        val get = session.method == Method.GET
+        val post = session.method == Method.POST
+        return try {
+            when {
+                get && (uri == "/" || uri == "/director") -> html("index.html")
+                get && uri == "/api/poll" -> poll(session)
+                get && uri == "/api/data" -> synchronized(lock) {
+                    json(JSONObject().put("rev", rev).put("songs", songs).put("folders", folders).toString())
+                }
+                get && uri == "/api/info" -> json(
+                    JSONObject()
+                        .put("urls", JSONArray(urls()))
+                        .put("canEdit", adminStatus(session) == 1)
+                        .toString()
+                )
+                else -> {
+                    // Todo lo que sigue es solo para el director.
+                    val st = adminStatus(session)
+                    when {
+                        st == 2 -> json("""{"error":"Demasiados intentos. Espera un minuto."}""", Response.Status.FORBIDDEN)
+                        st != 1 -> json("""{"error":"Contraseña incorrecta"}""", Response.Status.UNAUTHORIZED)
+                        post && uri == "/api/check" -> json("""{"ok":true}""")
+                        post && uri == "/api/song/save" -> saveSong(body(session))
+                        post && uri == "/api/song/delete" -> deleteSong(body(session))
+                        post && uri == "/api/folder/save" -> saveFolder(body(session))
+                        post && uri == "/api/folder/delete" -> deleteFolder(body(session))
+                        else -> json("""{"error":"No encontrado"}""", Response.Status.NOT_FOUND)
                     }
-
-                    "/api/vespers" -> {
-                        val resp = JSONObject().apply {
-                            put("today", todayVespersJson())
-                            put("days", allVespersJson())
-                        }
-
-                        jsonResponse(Response.Status.OK, resp.toString())
-                    }
-
-                    "/api/info" -> {
-                        val info = JSONObject().apply {
-                            put("appName", appName)
-                            put("urls", JSONArray(localUrls()))
-                            put("pin", pin)
-                            put("dayFolder", dayFolder ?: JSONObject.NULL)
-                        }
-
-                        jsonResponse(Response.Status.OK, info.toString())
-                    }
-
-                    "/api/poll" -> {
-                        val params = session.parameters
-                        val rol = params["rol"]?.firstOrNull() ?: "singer"
-                        val cid = params["c"]?.firstOrNull() ?: "anon"
-                        val clientVersion =
-                            params["v"]?.firstOrNull()?.toLongOrNull() ?: -1L
-
-                        val now = System.currentTimeMillis()
-
-                        if (rol == "singer") {
-                            singerSeen[cid] = now
-                        }
-
-                        val deadline = now + 25_000L
-
-                        while (version == clientVersion) {
-                            val remaining =
-                                deadline - System.currentTimeMillis()
-
-                            if (remaining <= 0L) break
-
-                            (lock as Object).wait(remaining)
-                        }
-
-                        val viewers = activeViewers(System.currentTimeMillis())
-
-                        jsonResponse(
-                            Response.Status.OK,
-                            snapshot(viewers).toString()
-                        )
-                    }
-
-                    else -> jsonResponse(
-                        Response.Status.NOT_FOUND,
-                        """{"error":"No encontrado"}"""
-                    )
                 }
             }
-
-            if (method == Method.POST) {
-
-                if (!isAuthorized(session)) {
-                    return jsonResponse(
-                        Response.Status.UNAUTHORIZED,
-                        """{"error":"Contraseña incorrecta"}"""
-                    )
-                }
-
-                return when (uri) {
-
-                    "/api/check" ->
-                        jsonResponse(Response.Status.OK, """{"ok":true}""")
-
-                    "/api/vespers/save" -> {
-                        val body = parseBody(session)
-
-                        val dayKey = body.optString(
-                            "dayKey",
-                            todayKey()
-                        ).trim().lowercase()
-
-                        if (dayKey !in dayKeys) {
-                            return jsonResponse(
-                                Response.Status.BAD_REQUEST,
-                                """{"error":"Día no válido"}"""
-                            )
-                        }
-
-                        val currentEntry =
-                            vespersByDay[dayKey] ?: defaultVespersMap()[dayKey]!!
-
-                        val title = body.optString(
-                            "title",
-                            currentEntry.optString("title")
-                        ).trim()
-
-                        val text = body.optString(
-                            "text",
-                            currentEntry.optString("text")
-                        )
-
-                        vespersByDay[dayKey] = JSONObject().apply {
-                            put("dayName", currentEntry.optString("dayName"))
-                            put(
-                                "title",
-                                if (title.isEmpty()) {
-                                    currentEntry.optString("title")
-                                } else {
-                                    title
-                                }
-                            )
-                            put("text", text)
-                        }
-
-                        writeVespersFile(vespersByDay)
-                        bump()
-
-                        jsonResponse(Response.Status.OK, """{"ok":true}""")
-                    }
-
-                    "/api/day-folder" -> {
-                        val body = parseBody(session)
-                        val folderVal = body.optString("folder", "").trim()
-
-                        dayFolder = folderVal.ifEmpty { null }
-
-                        prefs.edit()
-                            .putString("day_folder", dayFolder)
-                            .apply()
-
-                        bump()
-
-                        jsonResponse(
-                            Response.Status.OK,
-                            """{"ok":true,"dayFolder":${if (dayFolder != null) JSONObject.quote(dayFolder) else "null"}}"""
-                        )
-                    }
-
-                    "/api/show" -> {
-                        val body = parseBody(session)
-
-                        if (body.has("blank")) {
-                            liveBlank = body.optBoolean("blank", false)
-                        } else {
-                            liveBlank = false
-                        }
-
-                        if (body.has("songId")) {
-                            liveSongId = body.optString("songId").ifBlank { null }
-                        }
-
-                        if (body.has("idx")) {
-                            liveIdx = body.optInt("idx", 0).coerceAtLeast(0)
-                        }
-
-                        bump()
-
-                        jsonResponse(Response.Status.OK, """{"ok":true}""")
-                    }
-
-                    "/api/song/save" -> {
-                        val body = parseBody(session)
-
-                        val title = body.optString("title", "").trim()
-
-                        if (title.isEmpty()) {
-                            return jsonResponse(
-                                Response.Status.BAD_REQUEST,
-                                """{"error":"Falta el título"}"""
-                            )
-                        }
-
-                        val folderList = extractFolders(body)
-                        val text = body.optString("text", "")
-                        val reqId = body.optString("id", "").trim()
-
-                        val existingIndex = if (reqId.isNotEmpty()) {
-                            songs.indexOfFirst { it.optString("id") == reqId }
-                        } else {
-                            -1
-                        }
-
-                        val songObj = if (existingIndex >= 0) {
-
-                            songs[existingIndex].apply {
-                                put("title", title)
-                                applyFolders(this, folderList)
-                                put("text", text)
-                            }
-
-                        } else {
-
-                            val generatedId = if (reqId.isNotEmpty()) {
-                                reqId
-                            } else {
-                                title.lowercase()
-                                    .replace(Regex("[^a-z0-9]+"), "-")
-                                    .trim('-') + "-" +
-                                    UUID.randomUUID().toString().take(4)
-                            }
-
-                            JSONObject().apply {
-                                put("id", generatedId)
-                                put("title", title)
-                                applyFolders(this, folderList)
-                                put("text", text)
-                            }.also {
-                                songs.add(it)
-                            }
-                        }
-
-                        writeSongsFile(songs)
-                        bump()
-
-                        jsonResponse(Response.Status.OK, songObj.toString())
-                    }
-
-                    "/api/song/folders" -> {
-                        val body = parseBody(session)
-                        val id = body.optString("id", "").trim()
-
-                        val song = findSong(id)
-                            ?: return jsonResponse(
-                                Response.Status.NOT_FOUND,
-                                """{"error":"Canción no encontrada"}"""
-                            )
-
-                        val folderList = extractFolders(body)
-
-                        applyFolders(song, folderList)
-                        writeSongsFile(songs)
-                        bump()
-
-                        jsonResponse(Response.Status.OK, song.toString())
-                    }
-
-                    "/api/song/delete" -> {
-                        val body = parseBody(session)
-                        val id = body.optString("id", "").trim()
-
-                        val removed = songs.removeAll {
-                            it.optString("id") == id
-                        }
-
-                        if (!removed) {
-                            return jsonResponse(
-                                Response.Status.NOT_FOUND,
-                                """{"error":"Canción no encontrada"}"""
-                            )
-                        }
-
-                        if (liveSongId == id) {
-                            liveSongId = null
-                            liveBlank = true
-                            liveIdx = 0
-                        }
-
-                        writeSongsFile(songs)
-                        bump()
-
-                        jsonResponse(Response.Status.OK, """{"ok":true}""")
-                    }
-
-                    else -> jsonResponse(
-                        Response.Status.NOT_FOUND,
-                        """{"error":"No encontrado"}"""
-                    )
-                }
-            }
-
-            return jsonResponse(
-                Response.Status.NOT_FOUND,
-                """{"error":"No encontrado"}"""
-            )
+        } catch (e: Exception) {
+            json(JSONObject().put("error", e.message ?: "Error").toString(), Response.Status.BAD_REQUEST)
         }
+    }
+
+    // Espera (hasta 20 s) a que cambie algo y responde con el estado actual.
+    private fun poll(session: IHTTPSession): Response {
+        val p = session.parameters
+        val v = p["v"]?.firstOrNull()?.toLongOrNull() ?: -1L
+        val c = p["c"]?.firstOrNull() ?: ""
+        synchronized(lock) {
+            touch(c)
+            val deadline = System.currentTimeMillis() + 20000
+            while (v == version) {
+                val left = deadline - System.currentTimeMillis()
+                if (left <= 0) break
+                try {
+                    lock.wait(left)
+                } catch (e: InterruptedException) {
+                    break
+                }
+            }
+            return json(snapshot().toString())
+        }
+    }
+
+    private fun saveSong(b: JSONObject): Response = synchronized(lock) {
+        val title = b.optString("title").trim().take(120)
+        val text = b.optString("text").replace("\r", "")
+        if (title.isEmpty()) {
+            return@synchronized json("""{"error":"Falta el título"}""", Response.Status.BAD_REQUEST)
+        }
+        val existing = find(songs, b.optString("id"))
+        val song = existing ?: JSONObject().put("id", newId()).also { songs.put(it) }
+        song.put("title", title)
+        song.put("text", text)
+        saveSongs()
+        bump(true)
+        json(song.toString())
+    }
+
+    private fun deleteSong(b: JSONObject): Response = synchronized(lock) {
+        val id = b.optString("id")
+        val kept = JSONArray()
+        for (i in 0 until songs.length()) {
+            val s = songs.getJSONObject(i)
+            if (s.getString("id") != id) kept.put(s)
+        }
+        songs = kept
+        for (i in 0 until folders.length()) {
+            val f = folders.getJSONObject(i)
+            val old = f.getJSONArray("songIds")
+            val nuevo = JSONArray()
+            for (j in 0 until old.length()) if (old.getString(j) != id) nuevo.put(old.getString(j))
+            f.put("songIds", nuevo)
+        }
+        saveSongs()
+        saveFolders()
+        bump(true)
+        json("""{"ok":true}""")
+    }
+
+    private fun saveFolder(b: JSONObject): Response = synchronized(lock) {
+        val name = b.optString("name").trim().take(80)
+        if (name.isEmpty()) {
+            return@synchronized json("""{"error":"Falta el nombre de la carpeta"}""", Response.Status.BAD_REQUEST)
+        }
+        val given = b.optJSONArray("songIds") ?: JSONArray()
+        val ids = JSONArray()
+        val added = HashSet<String>()
+        for (i in 0 until given.length()) {
+            val id = given.optString(i)
+            if (find(songs, id) != null && added.add(id)) ids.put(id)
+        }
+        val existing = find(folders, b.optString("id"))
+        val folder = existing ?: JSONObject().put("id", newId()).also { folders.put(it) }
+        folder.put("name", name)
+        folder.put("songIds", ids)
+        saveFolders()
+        bump(true)
+        json(folder.toString())
+    }
+
+    private fun deleteFolder(b: JSONObject): Response = synchronized(lock) {
+        val id = b.optString("id")
+        val kept = JSONArray()
+        for (i in 0 until folders.length()) {
+            val f = folders.getJSONObject(i)
+            if (f.getString("id") != id) kept.put(f)
+        }
+        folders = kept
+        saveFolders()
+        bump(true)
+        json("""{"ok":true}""")
     }
 }
