@@ -1,6 +1,7 @@
 package es.coro.letras
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.WindowManager
@@ -9,9 +10,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var server: ChoirServer? = null
@@ -62,7 +62,6 @@ class MainActivity : AppCompatActivity() {
             val choirServer = ChoirServer(applicationContext)
             choirServer.start()
             server = choirServer
-            // Carga primero inicio.html (PIN arriba o botón Saltar abajo)
             webView.loadUrl("http://localhost:${choirServer.listeningPort}/inicio.html")
         } catch (e: Exception) {
             Toast.makeText(
