@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Voces de Magdala</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --accent: #38bdf8;
@@ -29,13 +27,13 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { touch-action: manipulation; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--navy-bg);
       color: var(--text);
       padding-bottom: 84px;
-      transition: background 0.2s, color 0.2s;
     }
 
     header {
@@ -71,11 +69,13 @@
       color: var(--text);
       border: 1px solid var(--navy-border);
       border-radius: 10px;
-      padding: 8px 11px;
+      padding: 9px 12px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      user-select: none;
     }
+    .btn:active { opacity: 0.75; transform: scale(0.98); }
     .btn.accent {
       background: var(--accent);
       color: #041020;
@@ -113,7 +113,7 @@
       color: var(--text);
       border: 1px solid var(--navy-border);
       border-radius: 999px;
-      padding: 7px 13px;
+      padding: 8px 14px;
       font-size: 0.85rem;
       font-weight: 600;
       white-space: nowrap;
@@ -141,15 +141,15 @@
       border: 1px solid var(--navy-border);
       border-left: 4px solid var(--accent);
       border-radius: 12px;
-      padding: 13px 15px;
+      padding: 14px 15px;
       margin-bottom: 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       cursor: pointer;
     }
+    .song-item:active { background: var(--navy-surface-2); }
     .song-title { font-weight: 700; font-size: 0.98rem; }
-    .song-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
     .tag {
       background: var(--accent-soft);
       color: var(--accent);
@@ -185,7 +185,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(2, 8, 20, 0.72);
+      background: rgba(2, 8, 20, 0.78);
       z-index: 60;
       align-items: center;
       justify-content: center;
@@ -228,8 +228,8 @@
       margin: 8px 0 12px;
     }
     .swatch {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: 3px solid transparent;
       cursor: pointer;
@@ -238,19 +238,21 @@
 
     input[type="text"], textarea, select {
       width: 100%;
-      padding: 9px 11px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--navy-border);
       background: var(--navy-bg);
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       margin-bottom: 9px;
     }
 
     #qrBox {
       display: none;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       background: #ffffff;
+      color: #000000;
       padding: 14px;
       border-radius: 12px;
       margin-top: 10px;
@@ -266,15 +268,16 @@
       border-top: 1px solid var(--navy-border);
       display: flex;
       justify-content: space-around;
-      padding: 10px 6px;
+      padding: 12px 6px;
       z-index: 30;
     }
     .nav-btn {
       background: none;
       border: none;
       color: var(--text-muted);
-      font-size: 0.78rem;
+      font-size: 0.84rem;
       font-weight: 700;
+      padding: 6px 10px;
       cursor: pointer;
     }
     .nav-btn.active { color: var(--accent); }
@@ -288,39 +291,38 @@
       <span>Voces de Magdala</span>
     </div>
     <div style="display:flex; gap:6px;">
-      <button class="btn" onclick="openModal('syncModal')">Sincronizar</button>
-      <button class="btn accent" onclick="openModal('colorModal')">Color</button>
+      <button type="button" class="btn" id="btnOpenSync">Sincronizar</button>
+      <button type="button" class="btn accent" id="btnOpenColor">Color</button>
     </div>
   </header>
 
   <div class="wrap">
-    <input type="text" id="searchInput" class="search" placeholder="Buscar canción..." oninput="renderSongs()" />
+    <input type="text" id="searchInput" class="search" placeholder="Buscar canción entre las 175..." />
     <div class="folders" id="foldersBar"></div>
     <div class="folder-bar-sub" id="folderSubBar"></div>
     <div id="songsContainer"></div>
   </div>
 
   <div class="bottom-nav">
-    <button class="nav-btn active" onclick="selectFolder('ALL')">Canciones</button>
-    <button class="nav-btn" onclick="openCreateFolder()">+ Carpeta</button>
-    <button class="nav-btn" onclick="openModal('qrScanModal')">QR Tablet</button>
-    <button class="nav-btn" onclick="syncFromCloud()">Datos Móviles</button>
+    <button type="button" class="nav-btn active" id="navAll">Canciones</button>
+    <button type="button" class="nav-btn" id="navNewFolder">+ Carpeta</button>
+    <button type="button" class="nav-btn" id="navScanQR">QR Tablet</button>
+    <button type="button" class="nav-btn" id="navCloud">Datos Móviles</button>
   </div>
 
   <!-- Detalle de canción -->
   <div id="songDetail">
     <div class="wrap">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-        <button class="btn" onclick="closeSong()">← Volver</button>
+        <button type="button" class="btn" id="btnCloseSong">← Volver</button>
         <div style="display:flex; gap:6px;">
-          <button class="btn" onclick="changeFont(-2)">A-</button>
-          <button class="btn" onclick="changeFont(2)">A+</button>
-          <button class="btn" onclick="openEditSong()">Editar</button>
-          <button class="btn accent" onclick="shareSongQR()">QR</button>
+          <button type="button" class="btn" id="btnFontDown">A-</button>
+          <button type="button" class="btn" id="btnFontUp">A+</button>
+          <button type="button" class="btn" id="btnEditSong">Editar</button>
+          <button type="button" class="btn accent" id="btnSongQR">QR</button>
         </div>
       </div>
       <h2 id="detailTitle" style="margin:14px 0 4px;"></h2>
-      <div id="detailMeta" class="song-sub"></div>
       <div id="detailLyrics" class="lyrics-box"></div>
     </div>
   </div>
@@ -330,37 +332,37 @@
     <div class="modal-box">
       <div class="modal-top">
         <h3>Color y Apariencia</h3>
-        <button class="btn" onclick="closeModal('colorModal')">✕</button>
+        <button type="button" class="btn" data-close="colorModal">✕</button>
       </div>
       <div class="box">
         <h4>Color principal</h4>
         <div class="colors" id="colorSwatches"></div>
-        <input type="color" id="customColor" style="width:100%; height:38px; border:none; background:none; cursor:pointer;" onchange="setAccent(this.value)" />
+        <input type="color" id="customColor" style="width:100%; height:38px; border:none; background:none; cursor:pointer;" />
       </div>
       <div class="box">
         <h4>Fondo</h4>
         <div style="display:flex; gap:8px;">
-          <button class="btn" style="flex:1;" onclick="setMode('dark')">Azul Marino (Oscuro)</button>
-          <button class="btn" style="flex:1;" onclick="setMode('light')">Claro</button>
+          <button type="button" class="btn" style="flex:1;" id="btnModeDark">Azul Marino (Oscuro)</button>
+          <button type="button" class="btn" style="flex:1;" id="btnModeLight">Claro</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Sincronización (Datos Móviles + QR) -->
+  <!-- Modal Sincronización -->
   <div class="modal" id="syncModal">
     <div class="modal-box">
       <div class="modal-top">
         <h3>Sincronización</h3>
-        <button class="btn" onclick="closeModal('syncModal')">✕</button>
+        <button type="button" class="btn" data-close="syncModal">✕</button>
       </div>
       <div class="box">
         <h4>1. Datos móviles / Internet (Móviles)</h4>
-        <p>Descarga carpetas y cambios desde tu enlace JSON y los guarda en el móvil para no depender de cobertura en la iglesia.</p>
+        <p>Descarga carpetas y ediciones desde tu enlace HTTPS y los guarda en el móvil para usar sin cobertura.</p>
         <input type="text" id="cloudUrl" placeholder="https://raw.githubusercontent.com/usuario/repo/main/sync.json" />
         <div style="display:flex; gap:8px;">
-          <button class="btn accent" style="flex:1;" onclick="syncFromCloud()">Sincronizar</button>
-          <button class="btn" onclick="copySyncJson()">Copiar JSON</button>
+          <button type="button" class="btn accent" style="flex:1;" id="btnCloudSync">Sincronizar</button>
+          <button type="button" class="btn" id="btnCopyJson">Copiar JSON</button>
         </div>
         <div id="syncMsg" style="font-size:0.8rem; margin-top:8px; color:var(--accent);"></div>
       </div>
@@ -369,8 +371,8 @@
         <p>Genera el QR de la carpeta y escanéalo desde la tablet.</p>
         <select id="qrFolderSelect"></select>
         <div style="display:flex; gap:8px;">
-          <button class="btn accent" style="flex:1;" onclick="showFolderQR()">Ver QR</button>
-          <button class="btn" style="flex:1;" onclick="openModal('qrScanModal')">Escanear QR</button>
+          <button type="button" class="btn accent" style="flex:1;" id="btnShowQR">Ver QR</button>
+          <button type="button" class="btn" style="flex:1;" id="btnOpenScanFromSync">Escanear QR</button>
         </div>
         <div id="qrBox"></div>
       </div>
@@ -382,10 +384,15 @@
     <div class="modal-box">
       <div class="modal-top">
         <h3>Escanear QR en Tablet</h3>
-        <button class="btn" onclick="stopScanner(); closeModal('qrScanModal')">✕</button>
+        <button type="button" class="btn" id="btnCloseScan">✕</button>
       </div>
-      <button class="btn accent" style="width:100%;" onclick="startScanner()">Abrir cámara</button>
+      <button type="button" class="btn accent" style="width:100%; margin-bottom:10px;" id="btnStartCam">Abrir cámara</button>
       <div id="reader"></div>
+      <div style="margin-top:12px;">
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 6px;">O pega el código manualmente si no usas cámara:</p>
+        <input type="text" id="manualQrInput" placeholder="Pega aquí el texto del QR..." />
+        <button type="button" class="btn" style="width:100%;" id="btnApplyManualQr">Importar código</button>
+      </div>
     </div>
   </div>
 
@@ -394,12 +401,12 @@
     <div class="modal-box">
       <div class="modal-top">
         <h3 id="folderModalTitle">Carpeta</h3>
-        <button class="btn" onclick="closeModal('folderModal')">✕</button>
+        <button type="button" class="btn" data-close="folderModal">✕</button>
       </div>
-      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta" />
-      <input type="text" id="folderSearchInput" placeholder="Buscar canción para añadir o quitar..." oninput="renderChecklist()" />
-      <div id="checklistBox" style="max-height:250px; overflow-y:auto; margin-bottom:12px;"></div>
-      <button class="btn accent" style="width:100%;" onclick="saveFolder()">Guardar carpeta</button>
+      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta (ej: Misa Domingo)" />
+      <input type="text" id="folderSearchInput" placeholder="Buscar canción para añadir o quitar..." />
+      <div id="checklistBox" style="max-height:260px; overflow-y:auto; margin-bottom:12px;"></div>
+      <button type="button" class="btn accent" style="width:100%;" id="btnSaveFolder">Guardar carpeta</button>
     </div>
   </div>
 
@@ -408,84 +415,456 @@
     <div class="modal-box">
       <div class="modal-top">
         <h3>Editar canción</h3>
-        <button class="btn" onclick="closeModal('editModal')">✕</button>
+        <button type="button" class="btn" data-close="editModal">✕</button>
       </div>
       <input type="text" id="editTitle" />
       <textarea id="editLyrics" rows="12" style="font-family:monospace;"></textarea>
-      <button class="btn accent" style="width:100%;" onclick="saveEdit()">Guardar</button>
+      <button type="button" class="btn accent" style="width:100%;" id="btnSaveEdit">Guardar</button>
     </div>
   </div>
 
+  <!-- 175 CANCIONES INCRUSTADAS DIRECTAMENTE (NUNCA FALLA EN WEBVIEW) -->
+  <script id="embedded-songs" type="application/json">[{"id": "10000-razones", "title": "10000 Razones", "text": "(Coro)\nAlma mía bendice, bendice al Señor\nSu nombre santo es\nComo nunca alma mía cántale\nHoy te adoramos rey\n\nSale el sol un nuevo día es\nEs tiempo de adorarte otra vez\nNo importa el pasado o lo que esté por delante\nQuiero cantar hasta que caiga el sol\n\nLento para airarte y grande en amor\nTu nombre es grande y tierno es Tu ser\nPor lo que eres y por lo que harás\n10.000 razones para alabar\n\nCuando venga el día en que mis fuerzas falten\nY llegue el tiempo de partir de aquí\nMi alma te adorara sin fin\nPor 10,000 años y en la eternidad\n\n(Coro)\nAlma mía bendice, bendice al Señor\nSu nombre santo es\nComo nunca alma mía cántale\nHoy te adoramos rey\nHoy te adoramos rey\n\n(Outro)\nHoy te adoramos rey\nHoy te adoramos rey\nHoy te adoramos rey"}, {"id": "a-ti-levanto-mis-ojos", "title": "A ti levanto mis ojos", "text": "A ti levanto mis ojos\nA ti que habitas en el cielo\nA ti levanto mis ojos\nPorque espero tu misericordia\n\nCómo están los ojos de los esclavos\nFijos en las manos de sus señores\nAsí están nuestros ojos en el Señor\nEsperando su misericordia\n\n(Estribillo)\nMisericordia, Señor, Misericordia\nQue estamos saciados de burlas\nMisericordia, Señor, Misericordia\nQue estamos saciados de desprecios\n\n(Estribillo)\n\nNuestra alma está saciada\nDel sarcasmo de los satisfechos\nNuestra alma está saciada\nDel desprecio de los orgullosos\n\n(Estribillo)"}, {"id": "abre-mis-ojos-oh-cristo", "title": "Abre mis ojos oh Cristo", "text": "Abre mis ojos oh, Cristo,\nabre mis ojos te pido\nYo quiero verte,\nyo quiero verte (x2)\n\nY contemplar tu Majestad\ny el resplandor de tu Gloria\nDerrama tu Amor y Poder\nCuando cantamos: Santo, Santo\n\nSanto, Santo, Santo (Abre mis ojos oh, Cristo)\nSanto, Santo, Santo, (abre mis ojos te pido)\nSanto, Santo, Santo, (yo quiero verte)\nYo quiero verte (X2)"}, {"id": "aclamad-a-dios", "title": "Aclamad a Dios", "text": "// ACLAMAD A DIOS CON GRITOS JUBILOSOS,\nPUEBLOS TODOS, BATID LAS PALMAS //.\n\n1.Él es el Altísimo, el Rey del universo,\nÉl somete a las naciones, el Rey del universo,\ndesde su trono sagrado, el Rey del universo.\nDios de Abraham, Isaac y Jacob, nuestro Dios.\n\n2.Nos escogió como heredad, el Rey del universo,\ngloria de Jacob, su amado, el Rey del universo,\nreina sobre las naciones, el Rey del universo.\nDios de Abraham, Isaac y Jacob, nuestro Dios.\n\n3.Tocad con maestria al Rey del universo,\nÉl reúne a su pueblo, el Rey del universo,\nsólo Él es excelso, el Rey del universo.\nDios de Abraham, Isaac y Jacob, nuestro Dios."}, {"id": "agua-lavame", "title": "Agua lavame", "text": "Agua lávame, purifícame.\nDame agua, tu espíritu; agua lávame. X4"}, {"id": "al-contemplarte-en-la-cruz", "title": "Al contemplarte en la cruz", "text": "Siendo Dios\nFuiste tan humilde\nHombre tu te hiciste\nTraicionado y rechazado\n\nSiendo Dios\nTomaste mi lugar\nCargaste en tus hombros\nmis heridas y pecados\n\nFue por mi, Te entregaste\nPara darme vida nueva\nY rescatarme\n\nAl contemplarte en la Cruz\nAl contemplar tanto amor\nNo puedo más que Adorarte\nY mi vida entregarte\nAl contemplarte en la Cruz\nAl contemplar tanto amor\n\nNo puedo más que Adorarte\nY mi vida entregarte, Jesús"}, {"id": "al-que-esta-sentado-en-el-trono", "title": "Al que esta sentado en el trono", "text": "Quiero conocerte cada día más a Ti\nEntrar en tu presencia y adorar\nRevélanos tu gloria, deseamos ir mucho más en Ti\nQueremos tu presencia ¡Jesús!\n\nAl que está sentado en el trono\nAl que vive para siempre y siempre\nSea la gloria! ¡Sea la honra y el poder!\nSea la gloria! ¡Sea la honra y el poder! (x2)"}, {"id": "alabanzas-al-rey", "title": "Alabanzas al Rey", "text": "Hoy vengo a ofrecerme postrada ante\nMi corazón puede estar ahí\nEl cielo se viste de gala\nJamás se ha visto así\nY en humilde pesebre ahí en Belén\nHa nacido el rey\n\nAlabanzas al Re e ey\nAlabanzas al Re e ey\nAlabanzas al Re e ey\nAl Rey de Israel\nEmmanuel\n\nPastores y magos vinieron a ti\nA Rendir Adoración\nÁngeles Ahora Cantan\nA Dios Nueva Canción\nPues al mundo ha llegado el regalo de\nPaz y Salvación\n\nAlabanzas al Re e ey\nti\nAlabanzas al Re e ey\nAlabanzas al Re e ey\nAl Rey de Israel\nEmmanuel\n\nDios"}, {"id": "alegre-la-ma-ana", "title": "Alegre la mañana", "text": "//ALEGRE LA MAÑANA QUE NOS HABLA DE TI,\nALEGRE LA MAÑANA//\n\nEn nombre del Dios Padre, del Hijo y del Espíritu,\nSalimos de la noche y estrenamos la aurora;\nSaludamos el gozo de la luz que nos llega\ny resucitadora.\n\nTu mano acerca el fuego a la sombría tierra\ny el rostro de las cosas se alegra en tu presencia.\nSilabeas el alba igual que una palabra.\nTú pronuncias el mar como sentencia.\n\nRegresa, desde el sueño, el hombre a su memoria,\nAcude a su trabajo, madruga sus dolores;\nLe confías la tierra, y a la tarde la encuentras,\nRica de pan y amarga de sudores."}, {"id": "alegr-a-en-navidad", "title": "Alegría en navidad", "text": "ALEGRIA ES NAVIDAD, PRESENTEMOS\nVINO Y PAN,\n//@EN TU CUERPO Y EN TU SANGRE\nPRONTO SE CONVERTIRAN.// (BIS)\n\nHoy se encarna y se hace hombre\nel Mesías, Redentor.\nPresentemos nuestros dones,\nfruto de nuestra labor.\n\nALEGRIA ES NAVIDAD, PRESENTEMOS\nVINO Y PAN,\n//@EN TU CUERPO Y EN TU SANGRE\nPRONTO SE CONVERTIRAN.// (BIS)\n\nHoy se alegra el mundo entero\nporque nace el Salvador\nPresentemos pan y vino.\nBendigamos al Señor.\n\nALEGRIA ES NAVIDAD, PRESENTEMOS\nVINO Y PAN,\n//@EN TU CUERPO Y EN TU SANGRE\nPRONTO SE CONVERTIRAN.// (BIS)\n\nEmmanuel, Dios con nosotros,\nsu promesa se cumplió.\nHoy llevemos al altar\npan y vino y nuestro amor."}, {"id": "aleluya-cordero-sin-pecado", "title": "Aleluya cordero sin pecado", "text": "Cordero sin pecado\nque a las ovejas salva.\nA Dios y al pueblo uniste en alianza.\n\nLos ángeles testigos son,\nla tumba abandonada está.\nResucitó mi amor y mi esperanza.\n\nAleluya, aleluya,\nAleluya, aleluya"}, {"id": "aleluya-taiz", "title": "Aleluya Taizé", "text": "Aleluya, alelu - aleluya\naleluya, aleluya\naleluya, alelu - aleluya\naleluya, aleluya"}, {"id": "alfa-y-omega", "title": "alfa y omega", "text": "Elevemos nuestras voces\nLevantemos juntos el corazón\nY que suba hasta el cielo\nComo incienso nuestra adoración\n\nAnte Ti, Dios todopoderoso\nNos rendimos por completo\n\nALFA Y OMEGA,\nPRINCIPIO Y FINAL\nEN ALABANZA NOS UNIMOS\nCON EL CORO CELESTIAL\n\nTÚ ERES SANTO, SANTO, SANTO\nCOMO TÚ NO HAY OTRO IGUAL\nSEÑOR, TÚ REINAS DESDE SIEMPRE\nY PRONTO VOLVERÁS\n\nLos Ángeles te alaban\nlos apóstoles te cantan\ny el ejército glorioso\nde tus mártires te aclama.\n\nA Ti la Iglesia santa\ncon júbilo te adora\ny canta tu grandeza\nOh, Alfa y Omega x2\n\n[] []"}, {"id": "algo-esta-cayendo-aqu", "title": "Algo esta cayendo aquí", "text": "Algo está cayendo aquí\nes tan fuerte sobre mi\nmis manos levantaré\ny su gloria tocaré\n\n/Está cayendo,\nsu gloria sobre mi\nsanando heridas,\nlevantando al caído\nsu gloria está aquí. (x2) (Su gloria está aquí)"}, {"id": "alma-de-cristo", "title": "Alma de Cristo", "text": "Alma de Cristo\nAlma de Cristo, santifícame,\nCuerpo de Cristo, sálvame,\nSangre de Cristo, embriágame,\nAgua del Costado de Cristo, lávame.\n\nPasión de Cristo, confórtame,\n¡Oh mi buen Jesús, óyeme!\nDentro de tus llagas, escóndeme,\nno permitas que me aparte de ti.\n\nDel maligno enemigo defiéndeme,\nen la hora de mi muerte llámame\ny mándame ir a ti, para que con tus santos te alabe,\npor los siglos de los siglos, amén"}, {"id": "alma-de-cristo-2", "title": "Alma de Cristo 2", "text": "Alma de Cristo, santifícame\nCuerpo de Cristo-, sálvame.\nSangre de Cristo, embriágame.\nAgua del costado de Cristo, lávame.\n\nPasión de Cristo, confórtame.\n¡Oh, buen Jesús!, óyeme.\nY dentro de tus llagas, escóndeme.\nLA No permitas que me aparte de Ti. X2\n\nDel enemigo, defiéndeme.\nEn la hora de mi muerte, llámame.\nY mándame ir a Ti.\nPara con tus santos te alabe\nPor los siglos de los siglos, Amén."}, {"id": "alma-misionera", "title": "Alma misionera", "text": "(Estrofa 1)\nSeñor, toma mi vida nueva\nantes de que la espera\ndesgaste años en mí.\nEstoy dispuesto a lo que quieras,\nno importa lo que sea,\nTú, llámame a servir.\n\n(Estribillo)\nLlévame donde los hombres\nnecesiten tus palabras,\nnecesiten mis ganas de vivir,\ndonde falte la esperanza\ndonde todo sea triste\nsimplemente, por no saber de Ti.\n\n(Estrofa 2)\nTe doy mi corazón sincero\npara gritar sin miedo\ntu grandeza, Señor.\nTendré mis manos sin cansancio,\ntu historia entre mis labios\ny fuerza en la oración.\n\n(Estrofa 3)\nY así, en marcha iré cantando,\npor calles predicando\nlo bello que es tu amor.\nSeñor, tengo alma misionera,\ncondúceme a la tierra\nque tenga sed de Dios."}, {"id": "alza-la-mirada", "title": "Alza la mirada", "text": "No estoy hecho\nPara mirar al\nAl mirarte\nSé por qué nací\n\nMe Creaste Para\nEstoy inquieto\nHasta que no\nAlzó la mirada\nMis ojos en Jesús\n\nAlzó la mirada\nAlzó la mirada\nClavada en la cruz\nMis ojos en Jesús\nCuando miro al cielo\nAlzó la mirada\n\nTodo es nuevo con su luz\nClavada en la\nAlzó la mirada\nCuando miro\nAlzó la mirada\nTodo es nuevo\n\nAlzó la mirada\nAlzó la mirada\nAlzó la mirada\nAlzó la mirada\n\nEl Señor es mi fuerza\nsuelo Y mi esperanza\nNo vacilaré Alzo la mirada)\nÉl es la roca\nmirar al cielo De la salvacion\n\nEn Él confío\ndescanse en ti Y no tiemblo\nEn Él confío\nY no tiemblo\n\nAlzó la mirada\ncruz Mis ojos en Jesús\nal cielo Alzó la mirada\ncon su luz Clavada en la cruz\nCuando miro al cielo\n\nTodo es nuevo con su luz\nAlzó la mirada\nAlzó la mirada\nAlzó la mirada\n\nY la libertad\nPara que encuentren en tus ojos\nDónde descansar\nPor los que cruzan el mar\nBuscando un hogar\n\nPara que vean más allá\nDe la tempestad\nPor los que buscan la paz\nY la libertad\nPara que encuentren en tus ojos\n\nDónde descansar\nAlzó la mirada\nAlzó la mirada\nAlzó la mirada"}, {"id": "am-n", "title": "Amén", "text": "Ven Señor cúbrenos, con tu suave brisa, con tu\nbendición,\nVen Señor llenanos, de tu paz profunda, de tu\ninmenso amor.\nAMEN, somos la iglesia que canta amen,\nAMEN, no callaran nuestras voces amen,\n\nAMEN, digamos gloria a tu nombre amen,\nAMEN, solo tu amor es eterno amen,\nAMEN, nos diste vida a tu lado amen,\nAMEN, por tu cruz somos salvados amen,\nAMEN, eres el rey por los siglos amen,\nAMEN, toda rodilla se dobla ante ti\n\nA-AMEN - A-AMEE ........... ......... - .......N"}, {"id": "apocalipsis", "title": "Apocalipsis", "text": "Una mujer vestida de sol\nuna corona de estrellas,\nLa luna a sus pies.\nUna mujer enfrente al dragón\nHa dado a luz un niño,\nSu Hijo es un varón. Su Hijo es un varón.\n\nY regirá el mesías naciones\nY será su cetro de hierro\nY subió a su trono de gloria\n¡Cristo es el Señor!\n\nY la Mujer al desierto huyó\ny Miguel luchando\nal dragón venció.\nY la Mujer en alas voló\ny la serpiente vomita\nSu río no alcanzó. Su río no alcanzó.\n\nY la tierra ha abierto sus fauces\nY la tierra ha vencido aquel río\nY María venció la batalla\n¡Cristo es el Señor! (Bis estrofa)"}, {"id": "aqu-estas", "title": "Aquí estas", "text": "Aquí estás, te vemos mover\nTe adoraré, te adoraré\nAquí estás, obrando en mi\nTe adoraré, te adoraré (x2) (te llamamos)\n\n// Milagroso abres caminos cumples promesas\nluz en tinieblas mi Dios así eres tú (x2) //\n\nAquí estas sanando mi corazón\nte adorare te adorare.\nAquí estas tocando mi corazón\nTe adorare te adorare (x2) (te llamamos)\n\n// Milagroso abres caminos cumples promesas\nluz en tinieblas mi Dios así eres tú (x2) //\n\nAsí eres tú, así eres tú, así eres tú, así eres tú\n\n// Aunque no pueda ver estas obrando\nAunque no pueda ver estas obrando\nSiempre estas, siempre estas obrando\nSiempre estas, siempre estas obrando//"}, {"id": "arde-san-jos", "title": "Arde san José", "text": "Alza, TRASTE 0\nEjércitos\nArde, con fuerza en este frío\nAnte\nCon todo el alma en vilo\nSiente, Buscando una razón\n\nPero\nTiemblan los muros de esta celda\nSu\nQue no pueden ni intentan\nDuerme, Contener su corazón\nSufre\n\nBrazos, cerrándose en abrazos\nDarle\nDe un Padre que dio tanto\nCalla, De un Hijo que murió\nSe\nLloran, Reyes y tronos lloran\n\nSufre\nAnte un hombre en la sombra\nUn Rezándole a su Dios\nUn\nLa mira, y al verla el mundo gira\nUn\n\nY en un sólo segundo\nUn\nAl cielo estremeció\nSonríe,\nBesa, donde ella pisa él besa\nY en\n\nSecándose las lágrimas\nAl pedirle perdón\n\nun paso al firme al alba\nse apartan\nsu convicción\n\nel peso que le viene\nnada detiene\nsencilla decisión\n\ntranquilo el niño duerme\nporque no puede\nalgo mejor\n\ny en el silencio grita\nle traspasa el alma\nsu condición\n\nte quiero mudo en un silencio acogedor\nhumilde carpintero duerme en brazos a su Dios\nte quiero mudo en un silencio acogedor\nhumilde carpintero mira a los ojos a Dios\n\ntranquilo al fin sonríe\nun último aliento hizo llorar a Dios\n\nUn humilde carpintero duerme en brazos a su Dios\nUn te quiero mudo en un silencio acogedor\nUn humilde carpintero mira a los ojos a Dios X3"}, {"id": "arranca-de-mi-pecho", "title": "Arranca de mi pecho", "text": "Arranca de mi pecho, el corazón de piedra\nArranca de mi pecho el corazón de piedra\n\nY pon en su lugar un corazón de carne\nque te sepa alabar que sea para adorarte\n\nArranca de mi pecho el corazón de piedra\nArranca de mi pecho el corazón de piedra\nArranca de mi pecho el corazón de piedra\nArranca de mi pecho el corazón de piedra"}, {"id": "ay-del-chiquirritin", "title": "Ay del chiquirritin", "text": "Ay del chiquirritín, chiquirritín,\nmetidito entre pajas,\nay del chiquirritín, chiquirritín,\nqueridí, queridito del alma.\n\nPor debajo del arco,\ndel portalito, se descubre\na María, José y al niño.\nCORO\nEntre un buey y una mula,\nDios ha nacido,\ny en un pobre pesebre le han recogido."}, {"id": "bendita-t", "title": "Bendita tú", "text": "En tu belleza y humildad Dios se ha complacido //\nMaría, los ángeles te admiran,\nBendita tu, la trinidad se goza en ti //\n\nCuando naciste, dios sonrió al mirar tu alma //\nMaría, los ángeles te admira\nBendita tu la trinidad, se goza en ti //"}, {"id": "bendita-t-eres-mar-a", "title": "Bendita tú eres María", "text": "Bendita eres Tú, María, entre todas las mujeres,\nMaría, y bendito es tu fruto, María, el fruto de\ntu seno, Jesús. María. Tú has creído.\n\nY cómo es que la madre del Señor,\nviene a mí, viene a mí.\nY cómo es que la madre del Señor,\nviene a mí, viene a mí.\n\nPorque apenas he sentido tu voz,\nalgo se ha movido, dentro de mí,\nel niño, ha exultado de gozo.\n\nMaría, bendita María. Tú has creído en la palabra del Señor.\nMaría, bendita María. Tú has creído en la palabra del Señor."}, {"id": "caminar-en-presencia-del-se-or", "title": "Caminaré en presencia del Señor", "text": "Caminaré en presencia del Señor (bis)\n\n1.Amo al Señor porque escucha mi voz suplicante\nPorque inclina su oído hacia a mí el día en que lo invoco\n\n2.Me envolvía en redes de muerte\nCaí en tristeza y en angustia\nInvoqué el nombre del Señor\nSeñor salva mi vida\n\n3.El Señor es benigno y justo\nNuestro Dios es compasivo\nEl Señor guarda a los sencillos\nEstando yo sin fuerzas me salvó\n\n4.Alma mía recobra tu calma\nQue el Señor fue bueno contigo\nArrancó mi alma de la muerte\nMis ojos de las lágrimas\nMis pies de la caída"}, {"id": "cansado-del-camino", "title": "Cansado del camino", "text": "//Cansado del camino, sediento de tí\nun desierto he cruzado, sin fuerzas he quedado\nvengo a ti.\nluché como soldado, y a veces sufrí\ny aunque la lucha he ganado mi armadura\nhe desgastado vengo a tí...//\n\n//sumergeme en el río de tu espíritu\nnecesito refrescar este seco corazon\nsediento de tí//\n/sumérgeme/"}, {"id": "canta-jerusal-n", "title": "Canta Jerusalén", "text": "Canta Jerusalén, canta Jerusalén,\ncanta Jerusalén.\n\nEres pueblo santo escogido\npor la gracia del Señor,\njuntos caminamos en la fe\nque nos conduce a nuestro Dios.\n\nEres Tú la tierra que promete\na los hombres el Señor,\neres la promesa de los siglos\ndonde nace el Salvador.\n\nVives en confianza esperando\nque algún día sea mejor,\npero tu confianza se sostiene\nen el Cristo Redentor.\n\nVives la alegría de la vida\nsi contigo va el Señor;\nsufres en tu cuerpo y en tu alma\nestá escrito el amor.\n\nCanta tu alabanza con el canto\nque te ofrezca el corazón.\nOh, Jerusalén, Él es tu fuerza,\ntu verdad y tu perdón."}, {"id": "cara-a-cara", "title": "Cara a cara", "text": "Solamente una palabra, solamente una oración,\nCuando llegue a tu presencia, oh señor...\nNo importa en que lugar, de la mesa me hagas sentar\nO el color de mi corona, si la llego a ganar...\n\nSolamente una palabra, si es que aun me queda voz,\nY si logro articularla en tu presencia,\nNo te quiero hacer preguntas, solo una petición\nY si puede ser asolas, mejor...\n\nSolo déjame mirarte cara a cara,\ny perderme como un niño en tu mirada.\ny que pase mucho tiempo y que nadie diga nada\nporque estoy con mi maestro cara a cara...\n\nQue se ahogue mi recuerdo en tu mirada,\nquiero amarte en el silencio y sin palabras.\ny que pasa mucho tiempo y que nadie diga nada,\nporque estoy viendo al maestro cara a cara\n\nCuando llegue a tu presencia, oh señor...\nNo importa en que lugar, de la mesa me hagas sentar\nO el color de mi corona, si la llego a ganar...\n\nSólo déjame mirarte cara a cara,\nAunque caiga derretido en tu mirada.\nDerrotado y desde el suelo, Tembloroso y sin aliento,\nAún te seguiré mirando, mi Maestro\n\nCuando caiga ante tus plantas, de rodillas,\nDéjame llorar pegado a tus heridas.\nY que pase mucho tiempo, Y que nadie me lo impida,\nQue he esperado este momento, Toda mi vida."}, {"id": "carita-divina", "title": "Carita divina", "text": "Envidia tiene la fuente del color\nDe su carita divina, de su carita divina\nY yo estoy viendo en la frente de mi Dios\nUna corona de espinas, que dolor\nQue dolor, una corona de espinas\n\nPastores de la laguna, ponerse tos a llorar\nPastores de la laguna, ponerse tos a llorar\nQue el niño que esta en la cuna\nEn una cruz morira\nQue el niño que esta en la cuna\nEn una cruz morira\n\nEnvidia tiene la fuente del color\nDe su carita divina, de su carita divina\nY yo estoy viendo en la frente de mi Dios\nUna corona de espinas, que dolor\nQue dolor, una corona de espinas\n\nLa noche de nochebuena, ponerse tos a cantar\nLa noche de nochebuena, ponerse tos a cantar\nQue esa carita morena, sonrie por no llorar\nQue esa carita morena, sonrie por no llorar\n\nEnvidia tiene la fuente del color\nDe su carita divina, de su carita divina\nY yo estoy viendo en la frente de mi Dios\nUna corona de espinas, que dolor\nQue dolor, una corona de espinas"}, {"id": "como-david-ante-su-se-or", "title": "Como david ante su Señor", "text": "Como David ante su señor\nBailaba con alma y\ncorazón\nDelante de su dios (bis)\n\nPostrémonos cantando\nAl nombre del señor\nGritemos: santo santo\nCristo salvador\nLay, lay, lay-...\n\ny Miriam tocaba su\ntambor\npara su Dios y Salvador\ndelante del señor (bis)\n\nPostrémonos cantando\nAl nombre del señor\nGritemos: santo santo\nCristo salvador\nLay, lay, lay-..."}, {"id": "como-las-tiendas-de-quedar", "title": "Como las tiendas de quedar", "text": "Como las tiendas de Quedar\nNegra soy, negra soy (x2)\nY si mi amado bella me vio,\nNo reparéis en mi negrura\nDe lino blanco me engalanó\nDecidle, enferma estoy de amor (x2)\n\nQue me bese, que me bese\nCon el beso de su boca\nLlévame en pos de ti, amado. (x2)\nAmado\n\nVen amada, ven amada\nQue el invierno ya pasó y la lluvia ya se fue.\nQuiero estar ya junto a ti, amada. (Bis)"}, {"id": "con-gozo-al-se-or-cantare", "title": "Con gozo al Señor cantare", "text": "Con gozo al Señor cantaré, exulte mi alma en Dios\nporque me ha cubierto con su manto de salvación.\n\nY como brotan manantiales de la roca\ny como caen con su fuerza las cascadas,\nasí manará, así manará, mi boca en alabanzas (x2)\n\nBendice al Señor todo mi ser se alegra mi rostro en Dios\npor qué me ha regado con su agua de bendición\n\nY como brotan manantiales de la roca\ny como caen con su fuerza las cascadas,\nasí manará, así manará, mi boca en alabanzas (x2)"}, {"id": "contigo-mar-a", "title": "Contigo María", "text": "Quiero caminar contigo María, pues tu eres mi\nTu eres para mí el más grande ejemplo, de santidad,\nQuiero caminar contigo María, no solo un momento,\nNecesito tu amor de Madre, tu intercesión ante\n\nGuía mis pasos Llévame al cielo, bajo tu manto\nLlena de gracia Ave María, hoy yo te ofrezco toda\n\nQuiero caminar contigo María, madre en el dolor\nTu que fuiste fiel hasta el extremo Fiel en la cruz,\n\nGuía mis pasos Llévame al cielo, bajo tu manto\nLlena de gracia Ave María, hoy yo te ofrezco toda\n\nCelestial princesa, mírame con compasión\nHoy te doy mi alma, vida y corazón.\n\nMadre eres mi guía\nde humildad.\ntodos los días\nel Señor.\n\nNo tengo miedo\nmi vida\n\ny en la alegría\nfiel a Jesús\n\nNo tengo miedo\nmi vida"}, {"id": "cordero-de-dios", "title": "Cordero de Dios", "text": "1.Cordero de Dios que quitas\nel pecado del mundo,\nten piedad de nosotros.\nten piedad de nosotros.\n\n2 Cordero de Dios que quitas\nel pecado del mundo,\nten piedad de nosotros.\nten piedad de nosotros.\n\n3 Cordero de Dios que quitas\nel pecado del mundo,\ndanos la paz. Danos la paz.\nDanos Danos danos la paz\nDanos Danos danos la paz"}, {"id": "cristo-reina", "title": "Cristo Reina", "text": "Mi corazón quiere alabar, alabarte\nMi corazón quiere adorar, adorarte (x2)\nCristo reina, Cristo reina, Cristo reina, con poder (x2))"}, {"id": "cristo-rey-del-universo", "title": "Cristo Rey del universo", "text": "Autor: Salvatore Martínez - Cristo Rey del universo\n\nBendito seas Señor, Rey de paz y de victoria,\ntú has venido entre nosotros, pobre y humilde\nde corazón, buen maestro nos enseñas a amar;\neste pueblo te eleva la alabanza.\n\nA ti cantamos, Cristo Rey del universo, tú divino\nredentor, ven y mora en nosotros; te proclamamos\nCristo Rey del universo, resplandece sobre\nnosotros tu luz.\n\nEsperanza solo en ti porque eres un Dios fiel,\ncon tu misericordia has curado corazones,\ntú nos guías y consuelas con amor; este pueblo\nte eleva la alabanza.\n\nA ti cantamos...."}, {"id": "cuan-grande-es-dios", "title": "Cuan grande es Dios", "text": "El esplendor de un Rey, vestido en Majestad\nLa Tierra alegre está, la Tierra alegre está\nCubierto está de luz, venció a la oscuridad\nY tiembla a Su voz, tiembla a Su voz\n\nCuán Grande es Dios, Cántale, Cuán grande es Dios\nY todos lo verán Cuán grande es Dios (2)\n\nDía a Día Él está Y el tiempo está en El\nPrincipio y el fin Principio y el fin\nLa Trinidad en Dios Padre, Hijo, Espíritu\nCordero y el León, cordero y el León\n\nCuán Grande es Dios, Cántale, Cuán grande es Dios\nY todos lo verán Cuán grande es Dios (2)\n\nTu Nombre sobretodo es, tu eres Digno de alabar\nY mi ser dirá, Cuan grande es Dios"}, {"id": "cuan-hermoso-su-nombre-es", "title": "Cuan hermoso su nombre es", "text": "Tu fuiste el verbo en :\nel misterio de tu gloria\nCuan hermoso su Nombre\nel Nombre de Jesús\nCuan hermoso su Nombre\ncuan hermoso su Nombre\n\nDejaste el cielo por\nmi transgresión tú\nMajestuoso su Nombre\nel Nombre de Jesús\nMajestuoso su Nombre\nmajestuoso su Nombre\n\nmajestuoso su Nombre\nLa muerte venciste,\nlos cielos declaran,\nInigualable, incomparable,\nTuyo es el reino, tuya\nPoderoso su Nombre\n\nel Nombre de Jesús\nPoderoso su Nombre\npoderoso su Nombre\npoderoso su Nombre\n\nel principio, unigénito de Dios,\nrevelado en tu amor\nes, cuan hermoso su Nombre es,\nmi Rey.\nes, nada se iguala a Él,\nes, no hay otro Nombre\n\nsalvarme, me viniste a rescatar\nperdonaste, nada nos separará\nes, majestuoso su Nombre es,\nmi Rey.\nes, nada se iguala a Él,\nes, no hay otro Nombre\n\nes, no hay otro Nombre.\nel velo partiste, la tumba vacía ahora está\ntu gloria proclaman, resucitaste en majestad.\nhoy y por siempre reinarás.\nes la gloria, tuyo es el poder y autoridad.\nes, poderoso su Nombre es,\n\nmi Rey.\nes, nada se iguala a El,\nes, no hay otro Nombre\nes, no hay otro Nombre."}, {"id": "cuando-estas-en-el-altar", "title": "Cuando estas en el altar", "text": "Cuando estás en el altar\nEl cielo baja a la tierra\nLos ángeles y santos\nTe adoran sin cesar.\n\nPor la fe, sé que es verdad\nAunque fallen los sentidos\nEres Tú en el Pan y el Vino\nCuando estás en el altar\n\nBendito y alabado\nSea Jesús en el altar\nAdmirable sacramento\nAlimento celestial\n\nBendito y alabado\nDios eterno e inmortal\nAquí estás, mi Dios, mi todo\nEn el pan angelical\n\nCuando estás en el altar\nDios y hombre, todo entero\nAquí están tu Cuerpo y Sangre,\nTu Alma y tu Divinidad.\n\nCon dulzura y suavidad\nEn la paz y en el silencio\nNos transforma tu presencia\nCuando estás en el altar\n\nBendito, bendito, bendito sea Dios\nLos ángeles cantan y alaban a Dios\nLos ángeles cantan y alaban a Dios\n\nYo creo, Jesús mío, que estás en el altar\nOculto en la hostia te vengo a adorar\nOculto en la hostia te vengo a adorar"}, {"id": "dad-gracias-al-se-or-porque-es-bueno", "title": "Dad gracias al Señor porque es bueno", "text": "Dad gracias al Señor porque es bueno,\nporque es eterna su misericordia. Diga la casa\nmisericordia.\nAleluya aleluya aleluya\n<<La diestra del Señor es poderosa, diestra del\n\nNo he de morir, viviré para contar las hazañas\nAleluya aleluya aleluya\nLa piedra que desecharon los arquitectos es ahora\nEs el Señor quien lo ha hecho, ha sido un milagro\nAleluya aleluya aleluya\n\nde Israel: eterna es su\n\nSeñor es excelsa>>.\ndel Señor.\n\nla piedra angular.\npatente."}, {"id": "de-arahal-patrona-santa", "title": "De Arahal patrona Santa", "text": "De Arahal patrona santa,\nescucha nuestra oración;\noye al pueblo que te canta\ny danos tu bendición.\noye al pueblo que te canta\ny danos tu bendición.\n\nCon una Cruz en la mano\ny el corazón en el cielo,\nes Magdalena el modelo\npara los fieles cristianos."}, {"id": "derrama-t-fuego", "title": "Derrama tú fuego", "text": "Anhelamos tu poder, derrama tu fuego y llena\nAnhelamos tu poder, derrama tu fuego como\n\nVen, Espíritu Santo ven, Espíritu Santo ven y llena\nVen y lléname, ven y lléname, ven y lléname con\nVen, Espíritu Santo ven, Espíritu Santo ven y llena\nVen y lléname, ven y lléname, ven y lléname con\nSanación, liberación, cantos de restauración se\n\nVen y lléname, ven y lléname, ven y lléname con\n\neste lugar\nen pentecostés\n\neste lugar (x2)\ntu poder (x4)\neste lugar (x2)\ntu poder (x4)\nmueve aquí, se mueve aquí(x4)\n\ntu poder (x4)"}, {"id": "derramo-el-perfume", "title": "Derramo el perfume", "text": "Llena mi habitación\nHazlo ahora\nCerraré la puerta, y en lo secreto me verás\nNo vine hoy aquí\nPor recompenzas\nVine por el placer\nde estar solo en tu presencia\n\nPues, no hay lugar que se compare\nDonde a solas pueda adorarte (x2)\n\nDerramo el perfume\nSin que me importe nada\nNo hay nada en este mundo\nQue se iguale a tu mirada\nPerfecta fue esa cruz\nLa que me dio el acceso\nPara poder hallarte\nEn mi lugar secreto (x2) (SEGUNDA VUELTA x1)"}, {"id": "desde-betania", "title": "Desde betania", "text": "Sentado a tus pies, escuchando tu voz\nanhelando que llenes de Ti mi interior\ndejando el quehacer para tomar aliento\ny poder respirar ... respirar tus sentimientos...\nMe siento cansado, pero hay larga labor\ny a veces parece que sólo estoy yo,\ny hay tanto que hacer que no encuentro el momento\npara poder respirar...respirar tus sentimientos.....\n\nAquí estoy, Jesús, ante ti necesito escuchar\nmi nombre en tu voz tus palabras de aliento\nque sostienen mis días:\n\nacoger, trabajar, contemplar... como Marta y María\n\nA pesar de mí mismo y de no saltar sin red\nseguiré tu camino como hiciste ayer:\ndejándote hacer... recorrerlo entero,\ny poder respirar brisas de amor eterno\n\nAquí estoy, Jesús, ante ti necesito escuchar\nmi nombre en tu voz tus palabras de aliento\nque sostienen mis días:\nacoger, trabajar, contemplar... como Marta y María\nacoger, trabajar, contemplar... como Marta y María\ncomo Marta y María\nmi nombre en tu voz... como Marta y María"}, {"id": "destello-de-t-gloria", "title": "Destello de tú Gloria", "text": "//Por un momento en tu presencia Ah Ah\npor un instante de tu amor\npor un destello de tu gloria Ah Ah\npor un minuto nada mas\ntodo daria no importaria\nlo que tenga que pasar\nlo que tenga que esperar//\n\nTengo hambre de Ti, de tu presencia\nde tu fragancia, de tu poder\nhambre que duele, que debilita\nque desespera por ti\n\n//Tengo hambre de ti Oh Oh hambre de ti Señor.......//"}, {"id": "digiste-si", "title": "Digiste si", "text": "Dijiste Sí y la tierra\nestalló de alegría\nDijiste Sí y en tu vientre\nlatía divina la Salvación.\nHágase en mí de corazón,\nla voluntad de mi Señor.\nque se cumplan en mí cada día\nlos sueños de Dios.\n\nMaría las tinieblas se harán mediodía\na una sola palabra que digas,\nen tus labios alumbra ya el Sol.\nMaría la doncella que Dios prometía,\nun volcán de ternura divina,\nprimavera de un Dios Redentor.\n\nGabriel tembló conmovido con tanta\nbelleza Madre de Dios cuélame en tu\nmirada de amor de la Anunciación.\n\nHAGASE EN MI DE CORAZON,\nLa voluntad de mi Señor.\nQue se cumplan en mi cada día\nlos sueños de Dios.\n\na una sola palabra que digas,\nen tus labios alumbra ya el Sol.\nMaría la doncella que Dios prometía\nun volcán de ternura divina,\nprimavera de Dios Redentor // (Bis)\n(primavera de Dios Redentor) en Bis\n\nMaría las tinieblas se harán mediodía"}, {"id": "digno-de-alabar", "title": "Digno de alabar", "text": "Levanto mis manos, cierro mis ojos,\nPara proclamar tu nombre, Dios de poder (x2)\n\nDigno de alabar, señor Gloria y majestad, sean a ti\nRey de la creación, Por siempre Ameeeen"}, {"id": "dime-nino", "title": "Dime nino", "text": "Dime niño de quien ere\ntodo vestido de blanco X2\n\nSoy de la virgen María\ny del Espiritu Santo X2\n\nresuenen con alegría\nlos cánticos de mi tierra\ny viva el niño de Dios X2\nque nació en la nochebuena\n\nLa nochebuena se viene\nla noche buena se va aaa\ny nosotros nos iremos\ny no volveremos más\n\nresuenen con alegría\nlos cánticos de mi tierra\ny viva el niño de Dios X2\nque nació en la nochebuena"}, {"id": "dios-esta-aqu", "title": "Dios esta aquí", "text": "Dios está aquí\nEs tan cierto como el aire que respiro\nEs tan cierto como en la mañana se levanta el sol\nEs tan cierto como yo te hablo y me puedes oír\n\nDios está aquí\nY Él se goza con la alabanza de su pueblo\nPues sé que nos está hablando y transformando\nNos manda su mensaje de amor\n\nDios está aquí\nSe siente fuerte su presencia entre nosotros\nMás fuerte y más brillante que la luz del sol\nPor medio de su espíritu de amor"}, {"id": "dios-incomparable", "title": "Dios incomparable", "text": "Dios de mi corazón\nEn ti encontré mi salvación\nTu gloria y majestad\nQuiero siempre contemplar\nTu eres mi adoración\nY mi eterna canción\nTodo mi interior\nEs cautivado por tu amor (x2)\n\nEres Dios eterno,\nsolo tu eres bueno\nDios incomparable eres tú\nNunca me separaré de tu gran amor\nEres mi señor mi salvador (x2) (En la segunda vuelta x2)\n\nAleluya, Aleluya (Bis)"}, {"id": "dios-te-hizo-tan-bien", "title": "Dios te hizo tan bien", "text": "(Intro)\n\nDios te hizo tan bien\nno se equivocó\neres solo el reflejo\nde un trabajo bien hecho\nun retrato de amor\n\nDios te hizo tan bien\ncontigo no descansó\ny es que aunque pasen los años\nhoras, meses y días\ntú te pones mejor\n\nDios te hizo tan bien\ncontigo no escatimó\ny es que todo lo bueno\ny más hermoso del mundo\nestá en tu corazón\n\n//Cuando Dios pensó en ti\nno hizo más que sonreír\ne hizo un tatuaje\nde tu nombre en su mano\nCuando Dios pensó en ti\n\ndijo \"La haré igual a mi\"\nserá la niña que alumbra estos faros\ny dijo Dios\nque todo estaba bien\ntodo estaba muy bien\n\ny dijo Dios\nque todo estaba bien\ntodo estaba muy bien//\n\nDios te hizo tan bien\ntodo detalle cuidó\ny es que cada milímetro en tu cuerpo\nfue calculado por Dios\n\nDios te hizo tan bien\ny a la Tierra te mandó\nhas sido el regalo perfecto\nno hay casualidad, no no"}, {"id": "dulce-locura", "title": "Dulce locura", "text": "Creo que no encuentro las palabras,\nSe hace difícil expresar\nEl alma gira y da mil vueltas\nEstás presente en el altar\n\nTe veo escondido en la Custodia\nY siempre intento record...\nQue Tú me miras y yo Te miro\nY no hace falta mucho más\n\nDulce locura, Te escondes en el Pan\n¿Qué más podías dar?\nSencillo y frágil Dios eterno,\nNos traes la vida, traes la Paz\n\nMe fascina este misterio\n¿Cómo es que Tú has querido entrar,\nDentro de este pobre corazón,\nQue en Ti se funde al comulgar\n\nEn el mundo no hay amor asi,\nAmor que llevó a morir\nResucitaste y ahora estás aqui\nEn el Sagrario junto a mi\n\nDulce locura, Te escondes en el Pan\n¿Qué más podías dar?\nSencillo y frágil Dios eterno,\nNos traes la vida, traes la Paz\n\nAnte Ti rindo mi vida,\nQuiero estar cerca de Ti\nCompartir mis sueños y alegrias\nQuiero amarte cada día más"}, {"id": "el-esp-ritu-de-dios-esta-en-este-lugar", "title": "El Espíritu de Dios esta en este lugar", "text": "El Espíritu de Dios está en este lugar.\nEl Espíritu de Dios se mueve en este lugar.\nEstá aquí para consolar.\nEstá aquí para liberar.\nEstá aquí para guiar, El Espíritu de Dios está aquí. (x2)\n\nMuévete en mí, muévete en mí.\nToca mi mente, mi corazón, Llena mi vida de tu amor.\nMuévete en mí, Santo Espíritu, muévete en mí (2)"}, {"id": "el-leon-de-la-tribu", "title": "El leon de la tribu", "text": "El león de la Tribu de Judá\nJesús venció las cadenas y nos liberó\nÉl es nuestra antorcha de victoria (ohohoh)\nNuestra fortaleza en tiempos de flaqueza\nUna torre en tiempos de guerra\nOhh la esperanza de Israel\n\nResucitó, Resucitó, Resucitó, Aleluya (x2)\n\nEl león de la Tribu de Judá\nJesús venció las cadenas y nos liberó\nÉl es nuestra antorcha de victoria (ohohoh)\nNuestra fortaleza en tiempos de flaqueza\nUna torre en tiempos de guerra\nOhh la esperanza de Israel\n\nVenció a la muerte con poder,\nVenció a la muerte con poder,\nVenció a la muerte con poder,\nSe levantó (x2)\n\nEl león de la Tribu de Judá\nJesús venció las cadenas y nos liberó\nÉl es nuestra antorcha de victoria (ohohoh)\nNuestra fortaleza en tiempos de flaqueza\nUna torre en tiempos de guerra\nOhh la esperanza de Israel\n\nHuyen los demonios cuando canta el pueblo\nHuyen los demonios cuando cae el fuego\nHuyen los demonios porque no soportan\nla alabanza al Rey (x2)\n\nEl león de la Tribu de Judá\nJesús venció las cadenas y nos liberó\nÉl es nuestra antorcha de victoria (ohohoh)\nNuestra fortaleza en tiempos de flaqueza\nUna torre en tiempos de guerra\nOhh la esperanza de Israel\n\nAl Rey, Señor, tres veces Santo\nAl Rey, Señor, tres veces Santo\nVida y canto son sólo para Él. (x2)"}, {"id": "el-rey-de-la-gloria", "title": "El Rey de la Gloria", "text": "Del Señor es la tierra y cuanto la llena,\nel orbe, y todos sus habitantes.\nÉl la fundó sobre los mares, él\nla afianzó sobre los ríos.\n\n¿Quién puede subir al monte\ndel Señor?\n¿Quién puede estar en el\nrecinto sacro?\nEl hombre de manos\ninocentes, y puro corazón,\n\nque no confía en los ídolos ni jura\ncontra el prójimo en falso.\nÉse recibirá la bendición del\nSeñor,\nle hará justicia el Dios de\nsalvación.\n\nEste es el grupo que busca,\nque busca al Señor,\nque viene a tu presencia,\nDios de Jacob.\n\n¡Portones!, alzad los dinteles,\nque se alcen las antiguas\ncompuertas: va a entrar,\nel Rey de la Gloria.\n\n¿Quién es ese Rey,\nel Rey de la Gloria?\nEl Señor, héroe valeroso;\nel Señor, héroe de la guerra.\n\n¡Portones!, alzad los dinteles,\nque se alcen las antiguas\ncompuertas: va a entrar,\nel Rey de la Gloria.\n\n¿Quién es ese Rey,\nel Rey de la Gloria?\nEl Señor, Dios de los ejércitos;\nÉl es el Rey de la Gloria.\n\n¡Portones!, alzad los dinteles,\nque se alcen las antiguas\ncompuertas: va a entrar,\nel Rey de la Gloria.\n\n¿Quién es ese Rey,\nel Rey de la gloria?\nEl Señor, Dios de los ejércitos;\nÉl es el Rey de la Gloria."}, {"id": "el-rey-de-mi-vida", "title": "El Rey de mi vida", "text": "Quiero alabarte sin parar todos los días,\nQue tu presencia sea el anhelo de mi vida,\nYo quiero hacer tu voluntad,\nSeñor yo te quiero agradar\nY quiero darte siempre el primer lugar\nYo quiero darte siempre el primer lugar.\n\nSi tú eres el rey, el rey de mi vida,\nEl número uno en mi corazón,\nA ti yo te rindo todo lo que soy. (x2)"}, {"id": "el-se-or-es-mi-pastor", "title": "El Señor es mi pastor", "text": "EL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR.\nEL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR.\n\n1. En praderas reposa mi alma,\nen su agua descansa mi sed.\nÉl me guía por senderos justos\npor amor, por amor de su nombre.\n\n2. Aunque pase por valles oscuros\nningún mal, ningún mal temeré\nporque sé que el Señor va conmigo\nsu cayado sostiene mi fe.\n\nEL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR.\nEL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR.\n3. Tú preparas por mí una mesa,\nfrente a aquellos que buscan mi mal.\nCon aceite me ungiste, Señor,\ny mi copa rebosa de ti.\n\n4. Gloria a Dios, Padre omnipotente,\ny a su Hijo Jesús, el Señor,\ny al Espíritu que habita en el mundo\npor los siglos eternos. Amén.\n\nEL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR.\nEL SEÑOR ES MI PASTOR, NADA ME FALTA\nEL SEÑOR ES MI PASTOR."}, {"id": "el-se-or-nos-llama-y-nos-reune", "title": "El Señor nos llama y nos reune", "text": "EL SEÑOR NOS LLAMA Y NOS REUNE\nSOMOS SU PUEBLO SIGNO DE UNIDAD\nÉL ESTA EN MEDIO DE NOSOTROS\nSIRVE A LA MESA, NOS REPARTE EL PAN\n\nPor todos los caminos nos sales al encuentro,\npor todos hemos visto señales de tu amor;\ntu pueblo se reúne Señor a bendecirte\na celebrar con gozo tu paso salvador\n\nConvocas a tus fieles, nacidos de las aguas,\na festejar unidos la nueva creación.\nLa sala del banquete se llena de invitados;\nestamos reunidos y en medio está el Señor.\n\nRevélanos al Padre, oh Cristo, nuestra fiesta,\naumenta la esperanza de nuestro caminar.\nTu Espíritu divino nos dé la fortaleza,\nlos bienes que esperamos nos haga pregustar"}, {"id": "en-el-nombre-de-dios", "title": "En el nombre de Dios", "text": "Aquí estamos Señor en tu casa otra vez\nQué alegría volverte a encontrar.\nVamos a compartir y expresar nuestra fe\nComo hermanos en torno al altar\n\nEN EL NOMBRE DE DIOS\nVAMOS A CELEBRAR\nEL MISTERIO DE LA SALVACIÓN\nEL SEÑOR NOS DARÁ\nSU PALABRA Y SU PAN\nES LA FIESTA DEL PUEBLO DE DIOS\n\nPartiremos tu pan signo de comunión\nBeberemos tu vino de amor\nY a la vez sellarás con nosotros Señor\nUna alianza que viene de Dios\n\nNos amaste Señor como nadie jamás\nNos da fuerza tu fidelidad\nEn la mesa de Dios hoy nos transformarás\nEn fermento de comunidad"}, {"id": "en-medio-del-fuego-1", "title": "En medio del fuego (1)", "text": "Los TRASTE 0\nLos\n\nGanados\nAlzo la voz\nLas\nEn medio del fuego\nBendecid\nDe pie en el dolor\n\nSin miedo te espero (x2)\nHijos\nQue\nAhora que no hay tierra que pisar\nQue\nQue Aunque todo en mi me pida abandonar\n\nQue\nAlzo la voz\nBendecid\nEn medio del fuego\n\nAlzo De pie en el dolor\n\nEn Sin miedo te espero (x2)\n\nDe\nCielos, ejércitos\nSin\nLuz y tinieblas\n\nLa noche y el día\nAlzo\nEl Sol, las estrellas, cantad\nEn\nBendecid al Señor\nDe\n\nSin\nQue rompan los mares\nLos ríos que corran\n\nQue naden los peces\n\nRetumben las olas, cantad\n\nBendecid al Señor\n\nmontes y cumbres Alzo la voz\nfríos y heladas\nEn medio del fuego\ny fieras\nDe pie en el dolor\naves y plantas, cantad\nSin miedo te espero\nal Señor\n\nde hombres\nrían y lloren\n\nabracen\ncorran\n\ngriten y adoren, cantad\n\nal Señor\n\nla voz\n\nmedio del fuego\n\npie en el dolor\n\nmiedo te espero\n\nla voz\n\nmedio del fuego\n\npie en el dolor\n\nmiedo te espero"}, {"id": "en-mi-getseman", "title": "En mi Getsemaní", "text": "Para que mi amor no sea un sentimiento,\ntan solo un deslumbramiento pasajero;\npara no gastar las palabras más mías\nni vaciar de contenido mi \"te quiero\".\n\nQuiero hundir más hondo mi raíces en Ti\ny cimentar en solidez éste, mi afecto,\npues mi corazón que es inquieto y es frágil\nsólo acierta si se abraza a tu proyecto.\n\nMás allá de mis miedos,\nmás allá de mi inseguridad,\nquiero darte mi respuesta.\n\nAquí estoy para hacer tu voluntad,\npara que mi amor sea decirte sí\nhasta el final.\nDuermen en su sopor y temen en el huerto,\nni sus amigos acompañan al maestro;\nsi es hora de cruces de fidelidades,\npero el mundo nunca quiere aceptar esto.\n\nDame a comprender, Señor, tu amor tan puro,\namor que persevera en cruz, amor perfecto.\nHazme serte fiel cuando todo es oscuro,\npara que mi amor sea mas que un sentimiento.\nESTRIBILLO\n\nNo es en las palabras ni es en las promesas\ndonde la historia tiene su motor secreto,\nsólo es el amor en la cruz madurado,\nel amor que mueve a todo el universo.\n\nPongo mi pequeña vida hoy en tus manos\nsobre mis inseguridades y mis miedos,\ny para no hacer mi querer, sino el tuyo\nhazme en mi Getsemaní fiel y despierto."}, {"id": "enciendeme", "title": "Enciendeme", "text": "(Estrofa 1)\nHoy quiero, Señor,\nponerlo todo en tu presencia,\ndarme hasta gastarme contigo y por Ti.\nHoy quiero, Señor,\nponerlo todo ante tu puerta\npara en todo amarte y servir.\n\n(Estribillo)\nEnciéndeme y déjame arder donde haga falta.\nEnciéndeme y déjame ser tu luz,\ny así poder llevarte hasta todas las almas,\nsaciar la sed que tienes Tú desde la cruz.\n\n(Estrofa 2)\nHoy quisiera, Madre,\nponer todo en tu presencia,\ndarme hasta gastarme, decirle que sí.\nHoy te pido, Madre,\nque dejes mi puerta abierta\npara en todo amarle y servir.\n\n(Estribillo)"}, {"id": "entre-tus-manos", "title": "Entre tus manos", "text": "Entre Tus manos está mi vida, Señor.\nEntre Tus manos pongo mi existir.\nHay que morir, para vivir.\nEntre Tus manos confío mi ser\nEstrofas\n\nSi el grano de trigo no muere,\nsi no muere solo quedará,\npero si muere en abundancia dará\nun fruto eterno que no morirá.\n\nEs mi anhelo mi anhelo creciente,\nen el surco contigo morir,\ny fecunda sera la simiente, Señor,\nrevestida de eterno vivir.\n\nY si vivimos, para el vivimos;\ny si morimos, para el morimos;\nSea que vivamos o que muramos,\nsomos del Señor, somos del Señor.\n\nCuando diere por fruto una espiga,\na los rayos de ardiente calor,\ntu reinado tendra nueva vida de amor,\nen una Hostia de eterno esplendor."}, {"id": "envia-t-fuego-y-quemanos", "title": "Envia tú fuego y quemanos", "text": "Envía tu fuego y quémanos\nComo incienso ardiendo ante Ti (x2)\nSeñor, Señor, tu fuego ardiendo está para la eternidad\nSeñor, Señor, pon ese fuego en mí, que arda para ti\nEnvía tu fuego y quémanos"}, {"id": "eres-todopoderoso", "title": "Eres todopoderoso", "text": "La única razón de mi adoración\nEres tú mi Jesús\nEl único motivo para vivir\nEres tú Mi Señor\n\nMi única verdad está en Ti\nEres mi luz y mi salvación\nMi único amor eres Tu Señor\nY por siempre te alabaré\n\nTú Eres Todo poderoso\nEres Grande y Majestuoso\nEres Fuerte e Invencible\nY no hay nadie como Tú."}, {"id": "esp-ritu-de-dios-llena-mi-vida", "title": "Espíritu de Dios llena mi vida", "text": "Espíritu de Dios Llena mi vida\nLlena mi alma Llena mi ser\nEspíritu de dios Llena mi vida\nLlena mi alma Llena mi ser\n\nY lléname (Lléname, Lléname)\nCon tu presencia (Lléname, Lléname)\nCon tu poder (Lléname, Lléname)\nCon tu amor (x2)"}, {"id": "esp-ritu-de-dios-esp-ritu-santo", "title": "Espíritu de dios, Espíritu Santo", "text": "Espíritu de Dios, Espíritu Santo (x2)\nMi alma tiene sed de Ti, mi alma tiene sed (x2)\n\nEspíritu Santo, ven a arder.\nDerrama tu fuego y tu poder.\nActúa en mí, actúa en mí, actúa en mí (x2)\nEstás derramando la Unción aquí (x4)"}, {"id": "esp-ritu-santo-athenas", "title": "Espíritu Santo athenas", "text": "DESCIENDE, ESPÍRITU SANTO\n\nDesciende, Espiritu Santo\nDesciende, Fuego de Dios\nY llena con tu presencia, este lugar\nAQUÍ ESTÁ EL ESPÍRITU\n\nAquí está el Espíritu de Dios\nLo puedo sentir moviéndose en mi\nHaz lo que tengas que hacer\nConfío en tu palabra\nCreo en tu poder\nCOMO BRISA SUAVE\n\nComo brisa suave\ncomo la lluvia que cae\nVen, Espíritu Santo\nVen, Espíritu Santo\nVEN ESPIRITU SANTO\n\nVen, Espíritu Santo\nVen, Espíritu Santo\nÚngeme, lléname\nY enciende el fuego de tu amor\nCONSUELO DE MI ALMA (Espíritu de Dios)\n\nConsuelo de mi alma\nTrae tu paz, tu calma\nVen a ayudarme a hacer silencio en mi interior\n\nEnséñame a escuchar tu dulce voz\nEnséñame a escuchar tu dulce voz\nEspíritu de Dios"}, {"id": "esp-ritu-santo-veeen", "title": "Espíritu Santo veeen", "text": "ESPÍRITU SANTO VEN\n\nEspíritu Santo ven,\nven y lléname de Ti.\nEspíritu Santo ven.\n\nY abre mi corazón de par en par,\npara que sólo tu Amor\npueda habitar\ny en tu regazo descansar,\nSeñor,\ny en tu regazo descansar,\nmi Dios."}, {"id": "estoy-a-la-puerta-y-llamo", "title": "Estoy a la puerta y llamo", "text": "Estoy a la puerta y llamo, esperando que me abras\nÁbreme que quiero entrar; Que estoy a la puerta y llamo.\nEl corazón que te he dado, es morada que yo anhelo.\nPero es tan digno y sagrado, que estoy a la puerta y llamo.\nSi me abres entraré, y yo cenare contigo.\nSi no me abres seguiré, afuera como un mendigo (x2)\nLlamando, llamandooo, (2)"}, {"id": "firmes-en-la-fe", "title": "Firmes en la fe", "text": "Firmes en la fe, firmes en la fe\ncaminamos en Cristo, nuestro Amigo, nuestro Señor.\n¡Gloria siempre a El-! ¡-Gloria siempre a El!\nCaminamos en Cristo firmes en la fe.\n\n¡Gloria siempre a El-! ¡-Gloria siempre a El!\nCaminamos en Cristo firmes en la fe.\n\nTu amor nos edifica y nos arraiga,\ntu cruz nos consolida y fortalece.\nTu carne nos redime y nos abraza,\ntu sangre nos renueva y nos embriaga.\nOh, Cristo, nuestro Hermano,\noh, Cristo, nuestro Amigo,\nnuestro Señor.\n\n¡Haznos firmes en Ti!\n¡Haznos firmes en Ti!\nOh, Cristo, nuestro Hermano,\noh, Cristo, nuestro Amigo,\nnuestro Señor.\n¡Haznos firmes en Ti!\n¡Haznos firmes en Ti!\n\nFirmes en la fe, firmes en la fe\ncaminamos en Cristo, nuestro Amigo, nuestro Señor.\n¡Gloria siempre a El-! ¡-Gloria siempre a El!\nCaminamos en Cristo firmes en la fe.\n\n¡Gloria siempre a El-! ¡-Gloria siempre a El!\nCaminamos en Cristo firmes en la fe.\nTus jóvenes caminan con Maria,\nque canta como novia engalanada.\nCon ella cantaremos tu victoria,\nla muerte ha sido ya aniquila"}, {"id": "gloria", "title": "Gloria", "text": "Gloria, Gloria,\nGloria, Gloria,\na Jesús el Señor,\n\nAl nombre sobre todo nombre."}, {"id": "gloria-emmanuel-roque", "title": "Gloria (emmanuel roque)", "text": "GLORIA A DIOS EN EL CIELO,\nY EN LA TIERRA PAZ A LOS HOMBRES QUE AMA\n\n1. Por tu inmensa gloria te alabamos,\nte bendecimos, te adoramos,\nte glorificamos, te damos gracias.\n\n2. Señor Dios, Rey celestial,\nDios Padre todopoderoso.\nSeñor Hijo único, Jesucristo,\nSeñor Dios, Cordero de Dios, Hijo del Padre;\n\n3. Tú que quitas el pecado del mundo,\nten piedad de nosotros;\ntú que quitas el pecado del mundo, atiende nuestra\ntú que estás sentado a la derecha del Padre, ten\n\n4. Porque solo tú eres Santo,\nsólo tú Señor, sólo tú Altísimo,\nJesucristo, con el Espíritu Santo, en la gloria de\n\nAMÉN 3x\n\nEL SEÑOR.\n\nsúplica;\npiedad de nosotros;\n\nDios Padre."}, {"id": "gloria-hermano-cristian", "title": "Gloria (hermano cristian)", "text": "GLORIA A DIOS EN EL CIELO,\nY EN LA TIERRA PAZ A LOS HOMBRES\nQUE AMA EL SEÑOR.\n\nGLORIA A DIOS EN EL CIELO,\nY EN LA TIERRA PAZ A LOS HOMBRES\nQUE AMA EL SEÑOR.\n\n1. Por tu inmensa gloria te alabamos,\nte bendecimos, te adoramos,\nte glorificamos, te damos gracias.\n\n2. Señor Dios Rey celestial, Dios\nPadre todo poderoso.\nSeñor Hijo único, Jesucristo,\nSeñor Dios, Cordero de Dios, Hijo del\nPadre;\n\n3. Tú que quitas el pecado del mundo,\nten piedad de nosotros;\ntú que quitas el pecado del mundo,\natiende nuestra súplica;\ntú que estás sentado a la derecha del\nPadre, ten piedad de nosotros;\n\n4. Porque solo tú eres Santo, sólo tú\nSeñor,\nsólo tú Altísimo, Jesucristo,\ncon el Espíritu Santo, en la gloria de\nDios Padre.\n\nA--A--A--A---MÉN"}, {"id": "gloria-en-lo-alto", "title": "Gloria en lo alto", "text": "Quebrantado fuiste oh Jesús por mi rebelión\nresucitaste y hoy puedo vivir y de nuevo nacer\ncuanto amaste al mundo Dios\ncuanto te quiero agradecer...\n\nGloria, gloria en lo alto\ngloria en lo alto, gloria al Rey\ngloria, gloria a Ti mi Cristo\ntu nombre por siempre exaltaré (x2)\n\nVenciste al mundo pecador con tu gran amor\nahora el Padre te ha exaltado al más alto lugar\ncuanto amaste al mundo Dios\ncuanto te quiero enaltecer\n\nGloria, gloria en lo alto\ngloria en lo alto, gloria al Rey\ngloria, gloria a Ti mi Cristo\ntu nombre por siempre exaltaré (x2)\n\nDigno, solo tú eres digno,\nsolo tú eres digno, solo tú eres Dios (x2"}, {"id": "gloria-francisco-palazon", "title": "Gloria francisco palazon", "text": "Gloria a Dios en el Cielo,\ny en la tierra paz a los\nhombres que\na - ma el Señor.\n\n1) Por tu inmensa gloria te alabamos,\nte bendecimos, te adoramos,\nte glorificamos,\nte damos gracias.\n\n2) Señor Dios, Rey celestial,\nDios Padre todopoderoso.\nSeñor, Hijo único, Jesucristo.\nSeñor Dios, Cordero de Dios,\nHijo del Padre.\n\n3) Tú que quitas el pecado del mundo,\nten piedad de nosotros;\ntú que quitas el pecado del mundo,\natiende nuestra súplica;\ntú que estás sentado a la derecha del Padre,\nten piedad de nosotros.\n\n4) Porque sólo tú eres Santo,\nsólo tú Señor,\nsólo tú Altísimo, Jesucristo,\ncon el Espíritu Santo\nen la gloria de Dios Padre.\n\nA - a - a -mén."}, {"id": "glorioso-rey-en-la-cruz", "title": "Glorioso Rey en la cruz", "text": "Glorioso Rey en la Cruz\nTu reino no es de este mundo\nTus joyas son tus llagas, tu trono es el madero\n¡Oh cuan gran misterio!\n\nGlorioso Rey en la Cruz\nTu Reino es un Reino eterno\nTu manto es tu sangre, las espinas tu corona\nTu pasión es tu victoria\n\n¡Cuán glorioso fue tu amor en la Cruz!\nTu realeza es incomparable Jesús\nTe alabamos y exaltamos tu poder\nNos rendimos ante el Rey, (nos rendimos ante el Rey)\n\nGlorioso Rey en la cruz\nNos amaste hasta el extremo\nSiendo Rey del universo, por amor te hiciste esclavo\nY por eso te cantamos\n\nTu realeza es incomparable Jesús\nTe alabamos y exaltamos tu poder\nNos rendimos ante el Rey, (nos rendimos ante el Rey)\n\nTú pagaste con la muerte el precio\nDe nuestra redención, Rey en la cruz\nCon la ofrenda de tu Cuerpo y tu Sangre\nNos concedes el perdón\nRey en la Cruz (C FINAL)"}, {"id": "gracias", "title": "Gracias", "text": "Gracias por dejarme estar tan cerca de Ti\nQue ganas tenía de que llegara este momento\nGracias por esconderte en este trozo de pan\nY poderte escuchar en el silencio\nGracias, Señor\nMuchas gracias, Jesús\nGracias, Señor\nMuchas gracias, Jesús\n\nPor amarme, escucharme\nY confiar en mi\nY por darme lo que tengo\nAunque no me lo merezco\n\nGracias, Señor\nMuchas gracias, Jesús\nGracias, Señor\nMuchas gracias, Jesús"}, {"id": "gracias-se-or", "title": "Gracias Señor", "text": "Cuando miro el cielo y el mar\nEl sol que me ilumina al caminar\nLa paz que puedo respirar\nEs porque vivo estás.\nGracias Señor\n\nEs tuyo todo lo que soy\nSoy fruto de tu inmenso amor\nTu amor me transformó\nLa fuente de vida, mi mayor alegría\nLa luz que me guía\n\nEl que siempre me cuida\nSiempre perdona, el nunca me abandona\nEl me dio la vida\nEs mi mejor melodía\nGracias Señor\n\nTe has entregado por amor\nTu llama arde en mi interior\nEs tuya mi canción\nGracias Señor\nTu misericordia me salvó\nPor ti es que canto a toda voz\n\nSoy libre en tu amor.\nGracias Señor\nEs tuyo todo lo que soy\nSoy fruto de tu inmenso amor\nTu amor me transformó\nLa fuente de vida, mi mayor alegría\n\nLa luz que me guía\nEl que siempre me cuida\nSiempre perdona, el nunca me abandona\nEl me dio la vida\nEs mi mejor melodía"}, {"id": "hacia-ti-morada-santa", "title": "Hacia ti morada Santa", "text": "Hacia ti morada santa, hacia ti tierra\ndel salvador; peregrinos, caminantes\nvamos hacia ti.\n\nVenimos a tu mesa, sellaremos tu\npacto. Comeremos tu carne; tu sangre\nnos limpiará.\n\nSomos tu pueblo santo, que hoy\ncamina unido. Tú vas entre nosotros; tu\namor nos guiará"}, {"id": "hasta-la-locura", "title": "Hasta la locura", "text": "Me puede faltar todo en la vida\nMe puede faltar hasta la vida\nPero nunca quiero que me falte\nEl deseo de amarte hasta el final (x2)\n\nHasta la locura te amo, Señor\nYa no quedan dudas en mi corazón\nDe que te amo, de que te amo, Señor (x2)\n\nQuiero amarte hasta el extremo\nSin reservas darme por entero\nComo los que se han enamorado\nYo te canto, mi amado, hasta el final\n\nHasta la locura te amo, Señor\nYa no quedan dudas en mi corazón\nDe que te amo, de que te amo, Señor (x2)"}, {"id": "hoy-he-vuelto", "title": "Hoy he vuelto", "text": "1.Cuántas veces siendo niño te recé,\ncon mis besos te decía que te amaba,\npoco a poco, con el tiempo, olvidándome de tí,\npor caminos que se alejan, me perdí... (2)\n\nHoy he vuelto, madre a recordar,\ncuantas cosas dije ante tu altar,\ny al rezarte puedo comprender,\nque una madre no se cansa de esperar... (2)\n\n2.Al regreso me encendías una luz,\nsonriendo desde lejos me esperabas,\nen la mesa la comida aún caliente y el mantel,\ny tu abrazo en la alegría de volver... (2)\n\n3.Aunque el hijo se alejara del hogar,\nuna madre siempre espera su regreso,\nque el regalo más hermoso que a los hijos da el Señor\nes su madre y el regalo de su amor... (2)"}, {"id": "huracan", "title": "Huracan", "text": "7. HURACÁN\n\nVERSO 1\nMe he hecho tantas preguntas\nintentando entender,\nme he lanzado a buscarte\nsin saberte ver.\n\nMe he asomado al abismo,\nme he atrevido a saltar y caer.\nESTRIBILLO\nY un huracán romperá el cielo desde mi garganta\ngritándote “¿dónde estás cuando me haces falta?”\n\nVERSO 2\nY me han dado respuestas pero no sé qué hacer,\nhe prometido seguirte sin entender.\nY hay un eco en lo hondo que me empuja hacia ti,\ny aunque sea sin sentirte te buscaré.\nESTRIBILLO\nY un huracán romperá el cielo desde mi garganta\ngritándote “¿dónde estás cuando me haces falta?” (x2)\n\nEstoy aquí en el silencio,\nestoy aquí en este viento,\nestoy aquí, soy este trozo de pan.\nEstoy aquí, en tu lamento,\nestoy aquí en este eco,\n\nestoy aquí soy este trozo de pan.\nESTRIBILLO DE SUBIDA\nY un huracán romperá el cielo desde mi garganta\ngritándote “¿dónde estás cuando me haces falta?” X2\n\nY tu huracán romperá\nel cielo desde mi garganta gritándome “¿cuánto me haces falta?”"}, {"id": "iglesia-peregrina", "title": "Iglesia peregrina", "text": "Todos unidos formando un solo cuerpo,\nun pueblo que en la Pascua nació;\nmiembros de Cristo en sangre redimidos,\nIglesia peregrina de Dios.\n\nVive en nosotros la fuerza del Espíritu\nque el Hijo desde el Padre envió;\nÉl nos conduce, nos guía y alimenta,\nIglesia peregrina de Dios.\n\nSomos en la tierra, semillas de otro Reino,\nsomos testimonio de amor.\nPaz para las guerras y luz entre las sombras\nIglesia Peregrina de Dios.\n\nRugen tormentas y a veces nuestra barca\nparece que ha perdido el timón.\nMiras con miedo, no tienes confianza\nIglesia Peregrina de Dios.\n\nUna esperanza nos llena de alegría,\npresencia que el Señor prometió.\nVamos cantando, Él viene con nosotros,\nIglesia peregrina de Dios.\n\nTodos nacidos en un solo bautismo,\nunidos en la misma comunión.\nTodos viviendo en una misma casa\nIglesia Peregrina de Dios.\n\nTodos prendidos en una misma suerte,\nligados a la misma salvación.\nSomos un cuerpo y Cristo es la cabeza\nIglesia peregrina de Dios."}, {"id": "incleible", "title": "Incleible", "text": "Poderoso, invencible\nadmirable, grande y fuerte\nRey de Reyes, asombroso, incomparable...\n\nEres increíble\ntodopoderoso, grande\neres increíble\nvenciste las tinieblas\nCristo exaltado estas...\n\nincreíble, invencible\ndios solo tú, solo tu\n\nTu eres increíble, invencible\nMi Dios solo tú, solo tu..."}, {"id": "jesucristo-basta", "title": "Jesucristo basta", "text": "Nuestros corazones insaciables son\nHasta que conocen a su Salvador\nTal y como somos nos amó\nHoy nos acercamos sin temor\n\nÉl es el agua que al beber\nNunca más tendremos sed\nJesucristo basta, Jesucristo basta\nMi castigo recibió\nY Su herencia me entregó\nJesucristo basta, Jesucristo basta\n\nFuimos alcanzados por Su grande amor\ncon brazos abiertos nos recibe hoy\n\nÉl es el agua que al beber\nNunca más tendremos sed\nJesucristo basta, Jesucristo basta\nMi castigo recibió\nY Su herencia me entregó\nJesucristo basta, Jesucristo basta\n\nHoy nos acercamos sin temor X2\n\nÉl es el agua que al beber\nNunca más tendremos sed\nJesucristo basta, Jesucristo basta\nMi castigo recibió\nY Su herencia me entregó\nJesucristo basta, Jesucristo basta JESUCRISTO BASTA\n\nAhora hay un futuro, y esperanza fiel\nEn Su amor confiamos, hay descanso en Él"}, {"id": "jes-s-eucaristia", "title": "Jesús eucaristia", "text": "Ángeles bajando y llegando hasta el altar\nSe unen a adorar, a Jesús Eucaristía (x2)\nPresencia Real, amor de los amores\nJesús Eucaristía, Jesús el pan de vida (x2)\nMi todo, mi fuerza mi ayuda, mi esperanza. (x4)"}, {"id": "jes-s-mi-amado", "title": "Jesús mi amado", "text": "Jesús mi Amado, reposo en tu Costado, en él\nEstá la fuente del Amor (Bis).\nMiraran al que traspasaron y verán resplandecer\nSu gloria. Correrán ríos de misericordia de su\nCorazón"}, {"id": "juntos-como-hermanos", "title": "Juntos como hermanos", "text": "Juntos como hermanos,\nmiembros de una Iglesia,\nvamos caminando\nal encuentro del Señor.\n\nEs largo el caminar\npor el desierto bajo el sol:\nno podremos avanzar,\nsin la ayuda del Señor.\nUnidos al orar,\nunidos en una canción,\n\nviviremos nuestra fe\ncon la ayuda del Señor.\nLa Iglesia en marcha está:\na un mundo nuevo vamos ya\ndonde reinará el amor,\ndonde reinará la paz."}, {"id": "la-bendici-n", "title": "La bendición", "text": "VERSO\n\nDios te guarde y bendiga\nQue extienda su amor y te muestre favor\nDios te mire con agrado y te de paz X2\nAmén, amén, amén\nAmén, amén, amén\n\n//Que te cubra con su gracia hasta mil generaciones\nTu familia y tus hijos y los hijos de tus hijos// x2\nSu presencia te acompañe donde quiera que tu vayas\nQue te llene, te rodee va contigo, va contigo\nDe mañana y de noche, en tu entrada y salida\nEn tu llanto y alegría él te ama, él te ama\n\nÉl te ama, él te ama, él te ama, él te ama\n\nAmén, amén, amén\nAmén, amén, amén"}, {"id": "la-bondad-de-dios", "title": "La bondad de Dios", "text": ": (Coro)\nEn\nEn\nTe amo Dios\nCon\nTu amor nunca me falla\nYo\nMi existir en Tus manos está\n\n(Puente)\nDesde el momento en que despierto\nTu\nHasta el anochecer\npersiguiéndome\nYo cantare de la bondad de Dios\nTu\n\n(Coro)\npersiguiéndome\nEn mi vida has sido bueno\nTodo\nEn mi vida has sido tan fiel\n\nCon mi ser, con cada aliento\nTu\nYo cantare de la bondad de Dios\npersiguiéndome\n\n(Verso 2)\n\n(Coro)\nYo amo Tu voz\nEn\nMe has guiado por el fuego\nEn\nTu cerca estás en la oscuridad\n\nCon\nTe conozco como Padre\nYo\nY como amigo fiel\nMi vida está en la bondad de Dios\n\nmi vida has sido bueno\nmi vida has sido tan fiel\nmi ser, con cada aliento\ncantare de de la bondad de Dios\n\nfidelidad sigue\n\nfidelidad sigue\n\nlo que soy te lo entrego hoy\nTi me rendiré\nfidelidad sigue\n\nmi vida has sido bueno\nmi vida has sido tan fiel\nmi ser, con cada aliento\ncantare de la bondad de Diosa bondad de Dios"}, {"id": "la-nanita-nana-senora-santa-ana", "title": "La nanita nana (Senora Santa Ana)", "text": "Cuando la Señá Santana, cantaba la nana a su\ncomo se sonreiría, mientras se dormía el dulce\ny cantarian con ella, la luna, las estrellas y los\ny cantarian con ella, la luna, las estrellas y los\n\nUn Ángel revuela y rompe a cantar para que la\nasí nacería por aquellos días, la nanita nana,\ny así todavía se canta en Magdala\n\n¡Ay nana nanita! ¡Ay nanita nana!, canta la abuelita,\ny con voz muy quea guitarra y campanas,\ncantan por Sevilla la nanita nana.\n\nSobre el pecho de la abuela, es flor de canela\ny mientras su nana canta, también a la Santa,\ny el ruiseñor al mirarlo, por no despertarlo se\ny el ruiseñor al mirarlo, por no despertarlo se\n\nUn Ángel revuela y rompe a cantar para que la\nasí nacería por aquellos días, la nanita nana,\ny así todavía se canta en Magdala.\n\n¡Ay nana nanita! ¡Ay nanita nana!, canta la abuelita,\ny con voz muy quea guitarra y campanas,\ncantan por Sevilla la nanita nana.\n\nnietecillo,\nchiquillo,\npajarillos,\npajarillos.\n\nabuela no pierda el compás,\n\nSeñora Santa Ana,\n\nel niño dormido,\nel sueño ha rendido,\nduerme en su nido,\nduerme en su nido.\n\nabuela no pierda el compás,\n\nSeñora Santa Ana,\n\nnana, nana, nana,\nde la Señora Santa Ana."}, {"id": "la-tierra-canta", "title": "La tierra canta", "text": "Se abren los Cielos, se escucha un sonido celestial\nUnido a las voces, de un pueblo que te quiere adorar\nEl Espíritu de Dios, se mueve libre en este lugar\nEl Padre alegre está, al ver la novia a unirse adorar (se escucha)\n\nLa tierra canta, el cielo adora\nY todos gritan que Tú eres santo (x2) HO HHO HO\n\nAngeles se unen hoy, cantamos a una sola voz\nSanto, santo (BIS)"}, {"id": "la-virgen-suena-caminos", "title": "La Virgen suena caminos", "text": "La Virgen sueña caminos, está a la espera;\nla Virgen sabe que el Niño está muy cerca.\nDe Nazaret a Belén hay una senda;\npor ella van los que creen en las promesas.\n\nLOS QUE SOÑÁIS Y ESPERÁIS LA BUENA NUEVA,\nABRID LAS PUERTAS AL NIÑO, QUE ESTÁ MUY CERCA.\nEL SEÑOR CERCA ESTÁ, ÉL VIENE CON LA PAZ.\nEL SEÑOR CERCA ESTÁ, ÉL TRAE LA VERDAD.\n\nEn estos días del año, el pueblo espera\nque venga pronto el Mesías a nuestra tierra.\nEn la ciudad de Belén llama a las puertas,\npregunta en las posadas y no hay respuesta.\n\nLOS QUE SOÑÁIS Y ESPERÁIS LA BUENA NUEVA,\nABRID LAS PUERTAS AL NIÑO, QUE ESTÁ MUY CERCA.\nEL SEÑOR CERCA ESTÁ, ÉL VIENE CON LA PAZ.\nEL SEÑOR CERCA ESTÁ, ÉL TRAE LA VERDAD.\n\nEl sol le dice a la luna que no se duerma.\nA la ciudad de Belén vendrá una estrella,\nvendrá con todo el que quiera cruzar fronteras."}, {"id": "los-caminos", "title": "Los caminos", "text": "Los caminos se hicieron\nCon agua, viento y frío\nCaminaba un anciano\nMuy triste y aflijido, a la gloria.\nA su bendita madre victoria\nGloria al recién nacido, gloria\n\nLlegaron a un mesón\nPara pedir posada\nY el mesonero ingrato\nIba y se la negaba, a la gloria\nA su bendita madre victoria\nGloria al recién nacido, gloria.\n\nYo no doy posada\nYo no doy posada\nA las dos de la noche\nA mujer embarazada, a la gloria\nA su bendita madre victoria\nGloria al recién nacido, gloria\n\nSi es que traes dinero\nTo'ita la casa es tuya\nPero si no lo traes\nNo hay posada ninguna, a la gloria\nY a su bendita madre victoria\nGloria al recién nacido, gloria\n\nLa virgen al oír eso\nSe cayó desmayada\nY San José le dice\nLevanta esposa amada, a la gloria\nY a su bendita madre victoria\nGloria al recién nacido, gloria\n\nLevantate esposa amada\nLevantate esposa amada\nMientras yo esté a tu lao\nNo te hará falta de nada, a la gloria\nY a su bendita madre victoria\nGloria al recién nacido, gloria\n\nA un portal recogio\nY entre el buey y la mula\nNació el verbo divino, a la gloria\nY a su bendita madre victoria\nGloria al recién nacido, gloria"}, {"id": "los-coros-celestes", "title": "Los coros celestes", "text": "// Sólo a ti, sólo a ti, sólo a ti la gloria //\nLos coros celestes cantan para ti: gloria al cordero.\n// Aleluya, aleluya, aleluya gloria y honor. //"}, {"id": "madre-de-hakuna", "title": "Madre de Hakuna", "text": "Llévame contigo a todos lados,\nque pueda dormir tranquilo bajo tu precioso manto\nLlévame contigo, no me sueltes de la mano,\nY que cuando sienta frío, note tu cálido abrazo.\nLlévame contigo, a donde quieras,\n\nY es que no hay mayor consuelo que\nuna madre que te quiera y que algún\ndía pudiera, al Cielo ir por tu escalera\nY entender que contigo Madre querida,\nvalió la pena.\n\nQue no me canse nunca de mirarte\nY repetir con humilde devoción:\nTe quiero con locura preciosa Madre\nTú el mejor regalo de mi Dios (x2)"}, {"id": "magnificat", "title": "Magnificat", "text": "Proclama mi alma, la grandeza del Señor.\nSe alegra mi Espíritu en Dios mi salvador\nporque ha mirado a humillación de su sierva.\nPorque ha mirado mi pequeñez.\nLas Generaciones me felicitarán\nporque el poderoso ha hecho obras grandes por mi.\nSu nombre es Santo y su misericordia\nllega a sus fieles de generación, en generación.\n\nProclama mi aaalma, proclama mi aaalma.\nEl hace proezas con su brazo,\nDispersa a los soberbios de corazón.\nDerriba del trono a los poderosos\ny enaltece a los humildes.\nA los hambrientos los colma de bienes\ny a los ricos los despide vacíos, los despide vacíos.\n\nAuxilia a Israel, su siervo,\nacordándose de su misericordia.\nComo lo había prometido a nuestros padres\nen favor de Abraham y su descendencia,\npor siempre.\nProclama mi aaalma,\nproclama mi aaalma."}, {"id": "maranatha", "title": "Maranatha", "text": "El Espíritu y la Esposa aclaman: Ven\nquien lo oiga, que diga: ¡ven!\nquien tenga sed que se acerque\ny tome el don del agua de la Vida\nMARANA THA, ESPOSO, VEN\nMARANA THA, AMADO MIO\nMARANA THA, SEÑOR JESÚS,\nMARANA THA, VEN SANTA TRINIDAD"}, {"id": "maranatha-2", "title": "Maranatha 2", "text": "MARANATHA 2\n\nVen Espíritu de Dios,\ninúndame de amor,\nayúdame a seguir.\nVen y dame tu calor,\nquema mi corazón,\nenséñame a servir.\n\nVen Espíritu de Dios,\nven a mi ser, ven a mi vida.\nVen Espíritu de amor,\nven a morar, Maranathá.\n\nHoy la vida que me das\nte invoca en mi dolor\ny clama \"Ven, Señor\".\nVen y cambia mi existir,\ntransforma mi penar\nen gloria hacia Ti"}, {"id": "mar-a-mirame", "title": "María mirame", "text": "Maria mirame, Maria mirame,\nsi Tú me miras, Él también me mirará.\nMadre mía, mírame, de la mano llévame\nmuy cerca de Él, que ahí me quiero quedar.\n\nMaria cúbreme con tu manto,\nque tengo miedo, no sé rezar,\nque por Tus ojos misericordiosos\ntendré la fuerza, tendré la paz.\n\nMaria mirame, Maria mirame,\nsi Tú me miras, Él también me mirará.\nMadre mía, mírame, de la mano llévame\nmuy cerca de Él, que ahí me quiero quedar.\n\nMadre consuélame de mis penas,\nes que no quiero ofenderle más,\nque por Tus ojos misericordiosos\nquiero ir al Cielo a verlos ya.\n\nMaria mirame, Maria mirame,\nsi Tú me miras, Él también me mirará.\nMadre mía, mírame, de la mano llévame\nmuy cerca de Él, que ahí me quiero quedar."}, {"id": "me-has-seducido", "title": "Me has seducido", "text": "Señor no soy nada\n¿Por qué me has llamado?\nHas pasado por mi puerta\nY bien sabes\nQue soy pobre y soy débil\n¿Por qué te has fijado en mí?\n\nMe has seducido señor\nCon tu mirada\nMe has hablado al corazón\nY me has querido\nEs imposible conocerte\n\nY no amarte\nEs imposible amarte\nY no seguirte\nMe has seducido señor\n\nSeñor yo te sigo\nY quiero darte lo que pides\nAunque hay veces que me cuesta\nDarlo todo\nTu lo sabes yo soy tuyo\nCamina señor junto a mi\n\nMe has seducido señor\nCon tu mirada\nMe has hablado al corazón\nY me has querido\nEs imposible conocerte\n\nY no amarte\nEs imposible amarte\nY no seguirte\nMe has seducido señor\n\nSeñor hoy tu nombre\nEs más que palabras\nEs tu voz que resuena en mi interior\nY me hablas en el silencio\n¿Que quieres que haga por ti?\n\nCon tu mirada\nMe has hablado al corazón\nY me has querido\nEs imposible conocerte\nY no amarte\nEs imposible amarte\nY no seguirte\nMe has seducido señor"}, {"id": "me-levantar", "title": "Me levantaré", "text": "Me levantare e ire a mi padre\nle decladare te amo señor"}, {"id": "mi-dios-es-grande", "title": "Mi Dios es grande", "text": "El agua en vino cambió, al ciego la vista le dio\nnadie es como tú, como tú.\nBrillas en la oscuridad tu gracia y vida\nnos das, nadie es como tú, como tú.\nMi Dios es grande, mi Dios es fuerte, nadie es\nigual, nadie le hace frente, Dios sana y salva, es\n\npoderoso mi Dios, mi Dios.\nSi Dios es con nosotros ¿Quién contra nosotros?\nSi Dios es con nosotros ¿Quién nos podrá vencer? X2\n¿Quién nos podrá vencer?\n¿Quién nos podrá vencer? (X2)"}, {"id": "milagro-de-amor", "title": "Milagro de amor", "text": "Gracias gracias TRASTE 3\n\nJesús, aquí presente en forma real\nte pido un poco más de fe y de humildad.\nQuisiera poder ser digno de compartir\ncontigo el milagro más grande de amor.\n\nMilagro de amor tan infinito,\nen que Tú, mi Dios, te has hecho\ntan pequeño y tan humilde para entrar en mí.\nMilagro de amor tan infinito,\nen que Tú, mi Dios, te olvidas\nde tu gloria y de tu majestad por mí.\n\nY hoy vengo, lleno de alegría,\na recibirte en esta Eucaristía.\nTe doy gracias por llamarme a esta cena,\nporque aunque no soy digno, visitas Tú mi alma.\n\nMilagro de amor tan infinito,\nen que Tú, mi Dios, te has hecho\ntan pequeño y tan humilde para entrar en mí.\nMilagro de amor tan infinito,\nen que Tú, mi Dios, te olvidas\nde tu gloria y de tu majestad por mí."}, {"id": "nadie-te-ama-como-yo", "title": "Nadie te ama como yo", "text": "cuanto he esperado este momento,\ncuanto he esperado que estuvieras asi,\ncuanto he esperado que me hablaras,\ncuanto he esperado que vinieras a mi.\n\nyo se bien lo que has vivido,\nse tambien porque has llorado,\nyo se bien lo que has sufrido,\npues de tu lado no me he ido.\n\npues nadie te ama como yo,\npues nadie te ama, como yo,\nmira la cruz, esa es mi mas grande prueba,\nnadie te ama como yo.\n\npues nadie te ama como yo,\npues nadie te ama, como yo,\nmira la cruz, fue por ti porque te amo,\nnadie te ama como yo.\n\nyo se bien lo que me dices,\naunque aveces no me hables,\nse muy bien lo que en ti sientes,\naunque nunca lo compartes.\n\nyo a tu lado he caminado,\njunto a ti yo siempre he ido,\ny algunas veces te he cargado,\nyo he sido tu mejor amigo."}, {"id": "no-adoreis-a-nadie", "title": "No adoreis a nadie", "text": "1.No adoréis a nadie, a nadie mas que a Él.\nNo adoréis a nadie, a nadie mas que a Él.\n\nNo adoréis a nadie, a nadie más\nNo adoréis a nadie, a nadie más\nNo adoréis a nadie, a nadie mas que a Él.\n\n2.Porque sólo Él os puede sostener\nPorque sólo Él os puede sostener.\n\n3.No pongáis los ojos en nadie mas que en Él.\nNo pongáis los ojos en nadie mas que en Él.\n\n4.No busquéis a nadie, a nadie mas que a Él.\nNo busquéis a nadie, a nadie mas que a Él."}, {"id": "no-hay-lugar-mas-alto", "title": "No hay lugar mas alto", "text": "A tus pies arde mi corazón\nA tus pies entrego lo que soy\nEse lugar de mi seguridad\nDonde nadie me puede señalar\n\nMe perdonaste, me acercaste a tu presencia\nMe levantaste, hoy me postro a adorarte\n\nNo hay lugar más alto, más grande\nQue estar a tus pies, que estar a tus pies (x2)\n\nY aquí permaneceré, postrado a tus pies\nY aquí permaneceré a los pies de Cristo (x2)\n\nNo hay lugar más alto, más grande\nQue estar a tus pies, que estar a tus pies (x2)"}, {"id": "oh-trinidad-infinita", "title": "Oh trinidad infinita", "text": "OH TRINIDAD INFINITA\n\nEspíritu Santo, fuego\nAliento de eternidad\nSopla en mi, tu dulce brisa\nLleva el alma de verdad\n\nOh trinidad infinita\nUnidad en comunión\nEnvuélveme en tu misterio\n// Has morada en mi interior//\n\nQue mi vida sea alabanza\nQue mi voz te pueda honrar\nY en el canto de los siglos\nTu nombre pueda exaltar\nESTRIBILLO"}, {"id": "pescador-de-hombres", "title": "Pescador de hombres", "text": "1.\nTú has venido a la orilla,\nno has buscado ni a sabios ni a ricos;\ntan solo quieres que yo te siga.\n\nSeñor, me has mirado a los ojos,\nsonriendo has dicho mi nombre;\nen la arena he dejado mi barca,\njunto a ti buscaré otro mar.\n2.\nTú sabes bien lo que tengo;\nen mi barca no hay oro ni espadas,\ntan solo redes y mi trabajo.\n\nSeñor, me has mirado a los ojos,\nsonriendo has dicho mi nombre;\nen la arena he dejado mi barca,\njunto a ti buscaré otro mar.\n3.\nTú necesitas mis manos,\nmi cansancio que a otros descanse;\namor que quiera seguir amando.\n\nSeñor, me has mirado a los ojos,\nsonriendo has dicho mi nombre;\nen la arena he dejado mi barca,\njunto a ti buscaré otro mar.\n4.\nTú, pescador de otros lagos,\nansia eterna de almas que esperan;\namigo bueno que sí me llamas.\n\nSeñor, me has mirado a los ojos,\nsonriendo has dicho mi nombre;\nen la arena he dejado mi barca,\njunto a ti buscaré otro mar.\nRASGUEO"}, {"id": "porque-lloras-sta-m-magdalena", "title": "PORQUE LLORAS Sta Mª MAGDALENA", "text": "Han pasado ya tres días desde que se fue\nTodavía no entiendo cómo le ha pasado esto a él\nAl que más amaba, al que por amor vivía\nSe me encoge el corazón al ver tan rota a María\n\nCojo unas colonias y voy a visitarle\nLlamo a mis amigas para acompañarme\nDe camino no podemos evitar\nLágrimas que caen al recordar\n\nLlegamos al sepulcro, la piedra han movido\nNo entendemos nada, el sepulcro está vacío\nQué es lo que ha pasado, acaso lo han robado\nCuando miro dentro un ser de luz sentado\nQue susurra a mi lado:\n\n¿No entiendo mujer, por qué lloras?\n¿Por qué buscáis entre los muertos?\nÉl no está aquí, ha resucitado\nRecordad cuando os dijo que debía ser entregado\nPor nuestros pecados, ser crucificado\nPero que al tercer día volvería.\n\nSólo quiero gritarlo: Dios existe, Dios es grande\nLágrimas ahora de felicidad, nos han regalao la eternidad.\n\n¿No entiendo mujer, por qué lloras?\n¿Por qué buscáis entre los muertos?\nÉl no está aquí, ha resucitado\nRecordad cuando os dijo que debía ser entregado\nPor nuestros pecados.\n\nNo entiendo mujer, por qué lloras?\n¿Por qué buscáis entre los muertos?\nÉl no está aquí, ha resucitado\nRecordad cuando os dijo que debía ser entregado\nPor nuestros pecados, ser crucificado\nPero que al tercer día volvería."}, {"id": "pregon-parcual", "title": "Pregon parcual", "text": "PREGÓN PASCUAL\n\nExulten los coros de los ángeles\nExulte la asamblea celeste,\ny un himno de gloria\naclame el triunfo del Señor resucitado.\nLIGERO\nAlégrese la tierra\ninundada por la nueva luz;\n\nel esplendor del Rey\ndestruyó las tinieblas,\ndestruyó las tinieblas,\nlas tinieblas del mundo.X2\nNORMAL\n\nQue se alegre nuestra Madre la Iglesia\nresplandeciente de la gloria de su Señor\ny que en este lugar resuene unánime\nla aclamación de un pueblo en fiesta.\n\nEl Señor esté con vosotros,\nY CON TU ESPÍRITU.\n\nRASGUEO\nLevantemos el corazón,\nLO TENEMOS LEVANTADO HACIA EL\nSEÑOR.\n\nDemos gracias al Señor, nuestro Dios.\nES JUSTO Y NECESARIO (2)\nNORMAL\nRealmente es justo y necesario,\nexaltar con el canto la alegría del espíritu,\ny elevar un himno al Padre Todopoderoso\ny a su único Hijo, Jesucristo.\n\nÉl ha pagado por todos al eterno Padre\nla deuda de Adán,\ny con su sangre, derramada por amor,\nha cancelado la condena antigua\ndel pecado.\n\nEsta es la Pascua\nen que se inmola el Cordero.\n\nEsta es la noche\nen que fueron liberados\nnuestros padres de Egipto.\n\nque nos salva de la oscuridad del mal.\n\nEsta es la noche\nen que Cristo ha vencido la muerte\ny del infierno\nretorna victorioso.\nLIGERO\n\n¡Oh feliz culpa! ¡Qué mereció\ntan grande Redentor!\nX2\nNORMAL\n¡Oh noche maravillosa,\nen que despojaste al Faraón\ny enriqueciste a Israel!\n\n¡Oh noche maravillosa,\nen que Cristo resucitó!\n\n¡Oh noche que destruyes el pecado\ny lavas todas nuestras culpas!\n\n¡Oh noche realmente gloriosa\nque reconcilias\nal hombre con su Dios!\n\nen que Cristo ha vencido la muerte\ny del infierno\nretorna victorioso.\n\n¡Oh admirable condescendencia\nde tu amor!\n¡Oh incomparable ternura y caridad!\nPor rescatar al esclavo\nhas sacrificado al Hijo.\nNORMAL\n\nEn esta noche acepta, Padre Santo,\neste sacrificio de alabanza\nque la Iglesia te ofrece\npor medio de sus ministros,\nen la liturgia solemne de este cirio\nque es signo de la nueva luz.\nLIGERO\n\nTe rogamos, Señor, que este cirio\nofrecido en honor de tu nombre\nbrille radiante;\nllegue hasta Ti como perfume suave,\nse confunda con las estrellas del cielo;\nlo encuentre el lucero de la mañana,\n\nque no conoce el ocaso;\n\nque es Cristo tu Hijo,\nresucitado,\nresucitado\nde la muerte.\n\nAmén, amén, amén."}, {"id": "preparad-el-camino-al-se-or", "title": "Preparad el camino al Señor", "text": "Preparad el camino al Señor\ny escuchad la palabra de Dios. (bis)\n\n1. Voz que clama en el desierto,\npreparad el camino al Señor,\nhaced rectas todas las sendas\npreparad el camino al Señor.\n\n2. Voz que clama en el desierto,\npreparad el camino al Señor,\nallanad sus senderos por siempre,\npreparad el camino al Señor.\n\n3. Voz que clama en el desierto,\npreparad el camino al Señor\ndesterrad la mentira por siempre,\npreparad el camino al Señor."}, {"id": "que-bien-se-esta-aqu-en-t-presencia", "title": "Que bien se esta aquí en tú presencia", "text": "Qué bien se está aquí, en tu presencia\nGlorioso por siempre Señor\nQué bien se está aquí, a tu lado\nSintiendo tu paz y tu amor\n\nCuán hermoso eres Señor,\ntu no tienes comparación\nQuiero permanecer,\npor siempre en tu amor // (x2)\n\nQué bien se está aquí, en tu presencia\nGlorioso por siempre Señor\nQué bien se está aquí, a tu lado\nSintiendo tu paz y tu amor\n\nCuán hermoso eres Señor,\ntu no tienes comparación\nQuiero permanecer,\npor siempre en tu amor // (x2)\n\nCon todo, mi corazón\nTe adoro, Señor"}, {"id": "que-se-abra-el-cielo", "title": "Que se abra el cielo", "text": "Dios, bienvenido a este lugar,\nY en nuestro corazón, ven y haz tu voluntad.\nDios, te queremos conocer,\ncon tu fuego abrasador, ven y muévete otra\n\nEspí – ri – tu Aví – va - nos\nTe anhelamos Dios. (BIS)\n\nAnte tu Gloria y Majestad,\nsabemos que estás, para darnos libertad.\nEntrónate en nuestra adoración,\nasombroso eres Señor, con tu presencia\n\nEspí – ri – tu Aví – va - nos\nTe anhelamos Dios. (BIS)\n\nQue se abra el cielo ...(No hay cielo cerrado\nmuévete Señor (Tu Reino se mueve\nvenga aquí tu Reino (En ti está nuestra\nOh gran Dios (Oh gran Dios)\n\nYa se ha abierto el cielo\nlléname Señor,\nYa está aquí tu Reino,\nOh gran Dios\n\nvez.\n\nllénanos.\n\nse abren)\nAquí)\nesperanza)"}, {"id": "que-ves-en-la-noche", "title": "Que ves en la noche", "text": "¿QUE VES EN LA NOCHE?\nDINOS CENTINELA.\n¿QUE VES EN LA NOCHE?\nDINOS CENTINELA.\n\nDios como un almendro\ncon la flor despierta.\nDios que nunca duerme,\nbusca quien no duerma.\nY entre las diez vírgenes\nsólo hay cinco en vela.\n\nGallos vigilantes\nque la noche alertan.\nQuien negó tres veces\notras tres confiesa.\nY pregona el llanto\nlo que el miedo niega\n\nMuerto le bajaban\na la tumba nueva;\nnunca tan adentro\ntuvo al sol la tierra.\nDaba el monte gritos\nPiedra contra piedra.\n\nVí los cielos nuevos\ny la tierra nueva;\nCristo entre los vivos\ny la muerte muerta;\nDios en las criaturas\n¡y eran todas buenas!"}, {"id": "quedate-se-or-conmigo", "title": "Quedate Señor conmigo", "text": "Has venido a visitarme como Padre y como\nJesús, no me dejes solo. ¡Quédate, Señor\nPor el mundo envuelto en sombras voy\nDame tu luz y tu gracia. ¡Quédate, Señor\n\n¡Quédate, Señor conmigo!\nEn este precioso instante\nAbrazado estoy contigo\nQue esta unión nunca me falte\nAcompáñame en la vida. Tu presencia\nSin Ti desfallezco y caigo. ¡Quédate Señor\n\nDeclinando está la tarde, Voy corriendo\nAl hondo mar de la muerte. ¡Quédate,\nEn la pena y en el gozo sé mi aliento mientras\nHasta que muera en tus brazos. ¡Quédate,\n\n¡Quédate, Señor conmigo!\nEn este precioso instante\nAbrazado estoy contigo\nQue esta unión nunca me falte\nAcompáñame en la vida. Tu presencia\nSin Ti desfallezco y caigo. ¡Quédate Señor\n\namigo\nconmigo!\nerrante peregrino\nconmigo!\n\nnecesito\nconmigo!\n\ncomo un río\nSeñor conmigo!\nvivo\nSeñor conmigo\n\nnecesito\nconmigo!"}, {"id": "quien-nos-separara", "title": "Quien nos separara", "text": "Quién nos separará\nQuién nos separará\nDe tu amor inmenso amor de tu amor oh Dios\n\n//Ni la vida ni la muerte ni lo alto oh lo profundo\nni los ángeles ni principados ni ninguna cosa creada\nno nos podrán separar de tu inmenso amor//"}, {"id": "quiero-alabarte", "title": "Quiero alabarte", "text": "Quiero alabarte más y más aún, quiero\nalabarte. Más y más aún, buscar tu\nvoluntad, tu gracia conocer: quiero\nalabarte.\n\nLas aves del cielo cantan para tí, las\nbestias del campo reflejan tu poder.\nQuiero cantar, quiero levantar mis\nmanos a tí."}, {"id": "quiero-conocer-a-jes-s", "title": "Quiero conocer a Jesús", "text": "Mi orgullo me sacó del jardin\nSu humildad pusó el jardin en mi\nY si vendiese lo que tengo\nA cambio de su amor yo fallaria.\n\nPues su amor no se compra\nNi se merece\nSu amor es un regalo\nDe gracia se recibe\n\nYo quiero conocer a Jesús\nQuiero conocer a Jesús\n\nJeshuuuuuaaaaaaaaaaaah ////\n\nMi amado es lo más bello\nEntre millares y millares //// (X2)\n\nJeshuuuuuaaaaaaaaaaaah //// (X4)\n\nNuestro dios reinara\nPor siempre tu reinaras (X4)"}, {"id": "quiero-estar-se-or", "title": "Quiero estar Señor", "text": "3.Quiero estar Señor, en tu presencia,\nquiero estar, Señor, junto a tu mesa.\nY llevarte hoy mis manos llenas,\ny entregarte hoy todo mi amor.\nTÓMALO Y ACÉPTALO SEÑOR,\nES MI COSECHA,\n\nTÓMALO, TRANSFÓRMALO SEÑOR,\nEN PURA OFRENDA.\n4.Con el pan Señor, llevo mi vida,\ncon el cáliz van, van mis heridas.\nA tu altar Señor, llevo mi espiga,\na tu altar de amor, mi corazón.\n\nQUIERO ESTAR SEÑOR, JUNTO A TU MESA\nY ENTREGAR MI VIDA ENTERA\nQUIERO ESTAR SEÑOR, EN TU PRESENCIA\nY ENTREGAR MI CORAZÓN."}, {"id": "quiero-levantar", "title": "Quiero levantar", "text": "Quiero levantar una canción de gratitud\nQuiero ofrecer ante tus pies mi adoración (A tí Jesús) (x2)\n\nTú has sido bueno, tú has sido fiel\nY en todo tiempo tu amor me sustentó\nPadre tú eres bueno, padre tú eres fiel\nY en todo tiempo tu amor me sustentó\n\nEs tan alto, tan ancho\nTan profundo es tu amor (BIS)"}, {"id": "quiero-llenar-t-trono-de-alabanza", "title": "Quiero llenar tú trono de alabanza", "text": "Quiero llenar tu trono de alabanza,\nQuiero llenar tu trono de adoración,\nQuiero adorar,\nPostrarme en tu presencia,\nY proclamarte Señor (x2)\n\n//Tu fidelidad es grande\nTu fidelidad incomparable es\nNadie como tú bendito dios\nGrande es tu fidelidad// (x2)"}, {"id": "regina-caeli", "title": "Regina caeli", "text": "V: Regina caeli, laetare, alleluia.\nR: Quia quem meruisti portare, alleluia.\nV: Resurrexit, sicut dixit, alleluia.\nR: Ora pro nobis Deum, alleluia."}, {"id": "rey-de-reyes", "title": "Rey de reyes", "text": "Rey de reyes, Señor de señores,\nGloria, Aleluya (x2)\n\nCristo, Príncipe de paz,\nGloria, Aleluya (x2)"}, {"id": "rosarios-dolorosos", "title": "Rosarios dolorosos", "text": "MISTERIOS DOLOROSOS\nORACIÓN INICIAL: CONSUELO DE MI ALMA (Espíritu de Dios)\n\nConsuelo de mi alma\nTrae tu paz, tu calma\nVen a ayudarme a hacer silencio en mi interior\n\nEnséñame a escuchar tu dulce voz\nEnséñame a escuchar tu dulce voz\nEspíritu de Dios\n1er Misterio Doloroso: La Oración de Jesús en el Huerto\nPadre, que tu voluntad se haga en mí\n\nPadre, que tu voluntad se haga en mí\nAbrazo mi cruz\nMe abandono a Ti\n\nPadre, que tu voluntad se haga en mí\nAbrazo mi cruz\nMe abandono a Ti\nMe abandono a Ti\n\nMe amó y se entregó por mí (x4)\n3er Misterio Doloroso: La Coronación de\nTe coronaron de Espinas\n\nMis pecados\nTe coronaron de espinas\nPero hoy quiero\nProclamarte Rey con mi vida\n4to Misterio Doloroso: Jesús con la Cruz a\nPara Salvarnos\n\nTú cargaste esa cruz\nPor mis pecados\nTú cargaste esa cruz\nPara salvarnos\nJesús, Jesús\nJesús, Jesús\n5to Misterio Doloroso: La Crucifixión y Muerte\nAl Morir En Esa Cruz\n\nVenciste a la muerte\nVenciste al pecado\nTu amor venció\nEspinas\nAl morir en esa cruz\n\nCuestas\n\nde Jesús"}, {"id": "rosarios-gloriosos", "title": "Rosarios gloriosos", "text": "MISTERIOS GLORIOSOS\nORACIÓN INICIAL: AQUÍ ESTÁ EL ESPÍRITU\n\nAquí está el Espíritu de Dios\nLo puedo sentir moviéndose en mí\nHaz lo que tengas que hacer\nConfío en tu palabra\nCreo en tu poder\n1er Misterio Glorioso: La Resurrección de Jesús\nLa Tumba Está Vacía\n\nLa Tumba está Vacía\nLa Muerte ha sido vencida\nVive el Señor\nVive el Señor (x2)\n2do Misterio Glorioso: La Asención de Jesús a los Cielos\nCon Nosotros Estás\n\nCon nosotros estás\nCon nosotros te quedarás\nHasta el final, Jesús (x2)\n3er Misterio Glorioso: La Venida del Espíritu Santo\nEl Mismo Espíritu\n\nQue habitó en María\nEl fuego que ardía\nEn su corazón\nHoy quiero recibirlo\nen mi vida\nPara vivir adorándote, Señor (x2)\n4to Misterio Glorioso: La Asunción de María\nFuiste Llevada Al Cielo\n\nFuiste llevada al Cielo,\nEn Cuerpo y Alma\nOh, Virgen pura e inmaculada\nAyúdame, quiero llegar ahí\nContigo (x2)\n5to Misterio Glorioso: La Coronación de María\nEs la Reina, por el Padre Coronada\n\nEs la Reina, por el Padre coronada\nRevestida de Sol (x2)"}, {"id": "rosarios-gozosos", "title": "Rosarios gozosos", "text": "MISTERIOS GOZOSOS\nVEN ESPÍRITU SANTO\n\nVen, Espíritu Santo\nVen, Espíritu Santo\nÚngeme, lléname\nY enciende el fuego de tu amor\n1er MISTERIO GOZOSO\nHe Aquí La Esclava del Señor\n\nHe aquí la esclava del Señor\nSe haga en mí tu Palabra\nHe aquí la esclava del Señor\nSe haga en mí tu Palabra\n2do MISTERIO GOZOSO\nMi Alma Alaba Al Señor\n\nMi alma alaba al Señor\nMi alma canta su amor\nY se alegra mi espíritu en Dios,\nMi salvador, mi salvador (x2)\n3er MISTERIO GOZOSO\nEMMANUEL\n\nEmmanuel, Emmanuel\nCon nosotros está Dios (x2)\nEmmanuel, Emmanuel\nCon nosotros está Dios\n4to MISTERIO GOZOSO\nMaría, Lleva a los Pies de Jesús\n\nMaría, lleva a los pies de Jesús\nNuestra oración, nuestra oración\nMaría, enséñame a decirle que sí\nA su voluntad, a su voluntad\n5to MISTERIO GOZOSO\nSAGRADA FAMILIA\n\nSagrada Familia, Casa de Dios\nRueguen por nosotros al Señor\nSagrada Familia, Casa de Dios\nRueguen por nosotros al Señor"}, {"id": "rosarios-luminosos", "title": "Rosarios luminosos", "text": "MISTERIOS LUMINOSOS\nORACIÓN INICIAL: DESCIENDE, ESPÍRITU SANTO\n\nDesciende, Espíritu Santo\nDesciende, Fuego de Dios\nY llena con tu presencia, este lugar\n1er Misterio Luminoso: El Bautismo de Jesús\nTú eres Mi padre\n\nTú eres mi Padre\nYo tu hijo amado\nEnséñame a abandonarme en tus manos\n2do Misterio Luminoso: Las Bodas de Caná\nTú que eres madre\n\nTú que eres madre\nConoces a tus hijos\nTú que eres madre\nConoces mi necesidad\nHoy te confío mis angustias y mis miedos X2\nPara que al cielo las puedas llevar\n3er Misterio Luminoso: El Anuncio del Reino\nEnvíame (Cuenta Conmigo)\n\nDonde Tú me necesites yo iré\nYo iré, Señor\nCuenta conmigo, Señor (x2)\n4to Misterio Luminoso: La Transfiguración\nMi Alma Te Busca\n\nMi alma te busca\nQuiero ver tu gloria\nMi alma te busca\nQuiero ver tu luz\nSediento estoy de tu presencia\n\nSediento estoy de tu presencia\nSediento estoy de tu presencia\nVen Señor Jesús\n5to Misterio Luminoso: La Institución de la Eucaristía\nEn el Vino y el Pan\n\nY aunque no vea Tu humanidad\nAunque se oculte tu divinidad\nYo adoraré sobre el altar,\nTu cuerpo y tu sangre"}, {"id": "ruah-2", "title": "Ruah 2", "text": "Ruah, ruah, ruah x2\nNo es el poder ni la fuerza\nSino el espiritu de dios"}, {"id": "ruah-te-llamo", "title": "Ruah te llamo", "text": "//Ruah, aaah, te llamo, te llamo//\nVen a mí, sáname Déjame vivir en ti\nTe llamo, te llamo.\nTómame, cúbreme. De la muerte líbrame\nTé llamo, te llamo\nEstribillo\n\nII. Ven a Él, sin temor, Sanará tu corazón\nTe llama, te llama.\nCree en Él, vivirás, En espíritu y verdad.\nTe llama, te llama\nEstribillo"}, {"id": "salmos", "title": "Salmos", "text": "SALMO 1 (MODO 8º) T2\nR. La tierra llena está de tus bondades.\nSALMO 2 (MODO 4)\nR. Protégeme, Dios mío, que me refugio en ti.\nSALMO 3\n\nR. Alabemos al Señor por su victoria.\nSALMO 4 (MODO 3)\nR. Te alabaré, Señor, eternamente.\nSALMO 5 (MODO 5) T2\nR. El Señor es mi Dios y salvador.\n\nSALMO 6 (MODO ARCAICO) T2\nR. Tú tienes, Señor, palabras de vida eterna.\nSALMO 7 (MODO 1º)\nR. Estoy sediento del Dios que da la vida."}, {"id": "saname-ahora", "title": "Saname ahora", "text": "Tocaré el borde de tu manto, Jesús\nSentirás que hay alguien a tu lado, soy yo\nMírame tal como soy y perdóname, Señor.\nHe pecado, necesito tu salvación\n\nSárame ahora, toca mi enfermedad\nYo proclamo tu victoria sobre mi\nSárame ahora, a ti me entrego\nY te glorificaré toda mi vida\nTu me dirás\nTu fe te ha curado, vete en paz."}, {"id": "santa-mar-a-de-la-esperanza", "title": "Santa María de la esperanza", "text": "Santa María, de la Esperanza\nmantén el ritmo de nuestra espera,\nmantén el ritmo de nuestra espera.\n\nNos diste al esperado de los tiempos,\nmil veces prometido en los profetas.\nY nosotros de nuevo deseamos\nque vuelva a repetirnos sus promesas.\n\nBrillaste como aurora del gran día,\nplantaba Dios su tienda en nuestro suelo.\nY nosotros soñamos con su vuelta,\nqueremos la llegada de su reino.\n\nViviste con la cruz de la esperanza\ntensando en el amor la larga espera.\nY nosotros buscamos con los hombres\nel nuevo amanecer de nuestra tierra.\n\nEsperaste cuando todos vacilaban\nel triunfo de Jesús sobre la muerte,\nnosotros esperamos que su vida,\nanime nuestro mundo para siempre."}, {"id": "santo-italiano", "title": "Santo (italiano)", "text": "Sa -a -a -a -anto (x3)\nLos cielos y la tierra\nestán llenos de tu gloria\nHosanna, hosanna,hosanna\nHosanna en el cielo (x2)\n\nSa -a -a -a -anto (x2)\nBendito el que viene\nen el nombre del Señor\nHosanna, hosanna,hosanna\nHosanna en el cielo (x2)\n\nSa -a -a -a -anto (x2)"}, {"id": "santo-de-haendel", "title": "Santo de haendel", "text": "Santo, santo, santo es el Señor\nDios del universo.\nLlenos están el cielo y la tierra\nDe tu gloria, hosanna.\nHOSANNA, HOSANNA,\nHOSANNA, EN EL CIELO\n\nHOSANNA, HOSANNA,\nHOSANNA, EN EL CIELO\nBendito el que viene\nen nombre del Señor,\nhosanna en el cielo, hosanna."}, {"id": "santo-es-el-que-vive", "title": "Santo es el que vive", "text": "Santo es el que vive, santo es el que reina\nSanto en las alturas, santo aquí en la tierra\nSanto en el pesebre, santo en el sepulcro\nSanta es su sangre derramada en la cruz\n\nCorrió su sangre por el madero\nA Él no lo mataron, se entregó primero\nDe tal manera amó Jesús\nQue entregó su vida en la Cruz\nNo dijo nada, no abrió su boca\n\nLe hieren, le golpean, pero Él perdona\nDe tal manera amó Jesús\nQue entregó su vida en la cruz\nESTRIBILLO\n\nTodos lo verán, como Rey en las nubes volverá\nCoronado en Poder y Autoridad\nEl Cordero y León reinará\nESTRIBILLO\n\nESTRIBILLO\n\nCoronada estas, milagrosa y perfecta en su humildad\nentregando a tu hijo una vez mas\ny en lo amargo de la cruz grita: fiat\ny en su plan esta un ejercito de la debilidad\nque confíe, que ame y que haga amar\ny su dulce corazón reinara"}, {"id": "santo-jesuita", "title": "Santo jesuita", "text": "Santo, Santo, Santo, oh oh - Santo es el Señor\nDios del universo - oh, Dios del universo - oh. BIS\nLlenos están el cielo y la tierra de tu Gloria.\nHosanna en el cielo - oh, Hosanna en el cielo - oh.\nBendito es el que viene, en nombre del Señor,\n\nHosanna en el cielo - oh, Hosanna en el cielo - oh.\nSanto, Santo, Santo, oh oh - Santo es el Señor\nDios del universo - oh, Dios del universo - oh. BIS\nSanto, Santo, Santo, oh oh - Santo es el Señor"}, {"id": "sencillamente", "title": "Sencillamente", "text": "(Estrofa)\nCreo, sencillamente\nQuiero disfrutar de\nla serenidad del creer.\nDesligar el creer del sentir,\ncreo, mi Dios, ¡y basta!\n\nTe creo en tus Misterios\nsin entenderlos\nTe creo en mí y en el Pan Blanco,\nEn el prójimo y en la Creación,\nsin verte en ningún lado.\n\n(Estribillo)\nCREO, SEÑOR, SENCILLAMENTE\nPORQUE CREER ES CONFIAR\n¡CÓMO ME GUSTA CREERTE\nSINTIENDO DUDAS,\nSINTIENDO DUDAS,\nSINTIENDO DUDAS!\n\n(Estrofa)\nDigo que eres Amor\nEscucho que soy tu amado\nNo siento y qué más da,\n¡te quiero y eso basta!\n\n(Estribillo)\nAMO, SEÑOR, SENCILLAMENTE\nPORQUE AMAR ES ENTREGARSE\n¡CÓMO ME GUSTA AMARTE\nESTANDO FRÍO,\nESTANDO FRÍO,\nESTANDO FRÍO!\n\n(Estrofa)\nEspero en tu Palabra,\nvivo en tu Promesa,\n¡gozo en Ti lo que aún me falta!\n\n(Estribillo)\nESPERO, SEÑOR, SENCILLAMENTE\nPORQUE ESPERAR ES DESCANSAR\n¡CÓMO ME GUSTA ESPERARTE\nSINTIENDO MIEDO,\nSINTIENDO MIEDO,\nSINTIENDO MIEDO!\n\nCómo me gusta seguirte\nsintiendo dudas\nEstando frío\nSintiendo miedo\nCómo me gusta\n¡Cómo me gusta\ncreerte, amarte y esperarte!\nTe sigo, sencillamente."}, {"id": "se-or-te-piedad", "title": "Señor te piedad", "text": "Señor, Señor, Señor ten piedad.X2\nCristo ten piedad.X2\nSeñor, - Señor, Señor ten piedad.X2"}, {"id": "si-amo-mi-vida", "title": "Si amo mi vida", "text": "SI AMO MI VIDA\n\nQuiero caer en tierra y morir\nSi no quedaré solo\nSoy un grano de trigo\nQuiero dar mucho fruto\nSer Tu testigo por el mundo\n\nSi amo mi vida, la perderé\nSi doy mi vida, la ganaré. (la ganaré, la ganaré)\nDonde tú estás, Jesús, allí estoy yo\nTe sigo, soy tu servidor. (tu servidor, tu servidor)\n\nPadre ha llegado la hora\nGlorifica tu nombre\nEn mi ser que se muere\nPara que seas tú el Rey\n\nSi amo mi vida, la perderé\nSi doy mi vida, la ganaré. (la ganaré, la ganaré)\nDonde tú estás, Jesús, allí estoy yo\nTe sigo, soy tu servidor. (tu servidor, tu servidor)"}, {"id": "si-hubiera-estado-alli", "title": "Si hubiera estado alli", "text": "Si hubiera estado allí entre la multitud\nQue tu muerte pidió, que te crucifico\nLo tengo que admitir, hubiera yo también,\nclavado en esa cruz\nTus manos mi Jesús, si hubiera estado allí\n\nPensándolo más bien también yo estaba allí\nYo fui el que te escupió, y tu costado hirió\nPensándolo más bien,\nyo fui el que corono de espinas y dolor\nTu frente buen señor, también yo estaba allí\n\nSi hubiera estado allí al pie de aquella cruz\nOyéndote clamar, al padre en soledad\nLo tengo que admitir, te hubiera yo también\nDejado así morir, mirándote sufrir\n\nYo fui el que te escupió, y tu costado hirió\nPensándolo más bien, yo fui el que corono de espinas y dolor\nTu frente buen señor\nPensándolo más bien, también yo estaba allí\nYo fui el que te golpeo, y de ti se burlo\nPensándolo más bien yo fui el que te azoto\nYo fui quien lancero tu espalda mi señor\n//También yo estaba allí//"}, {"id": "simbolos-de-amor", "title": "Simbolos de amor", "text": "EL PAN QUE COMPARTIMOS AL COMER Y\nEL VINO QUE COMPARTIMOS AL BEBER,\nSON SÍMBOLO DE UNIÓN,\nSON SÍMBOLOS DE AMOR, SON SÍMBOLO\nDE LO QUE TU NOS ENSEÑASTE A SER.\n\n*Tú nos has ofrecido tu cuerpo\ny nos has ofrecido tu sangre\ncomo signo de lo que nosotros debemos hacer.\nOfreciendo nosotros la vida\nayudando a vivir a otros\nya podremos sentarnos contigo a comer y a beber.\n\n*Con tu cruz construiste un camino,\nuna forma distinta de vida,\ny nos pides que estemos contigo en tu forma de amar.\nCon tu sangre lavaste las dudas\nque surgieron en nuestro camino,\ny es tu vida la que nos enseña una nueva amistad."}, {"id": "sobre-t-altar", "title": "Sobre tú altar", "text": "Sobre tu altar, lo más preciado, Señor\nsobre tu altar mi pan y vino de amor\nsobre tu altar mi vida entera.\n\nMi pasado Te lo doy\nmi presente con todo mi amor\nmi futuro lo pongo en tus manos.\n\nSobre tu altar Te dejo mi corazón\nsobre tu altar Te dejo mi voluntad\nsobre tu altar mi vida entera.\n\nConfiaré, no temeré,\nconfiaré, me entregaré\nconfiare en ti, Señor.\nconsagraré mi corazón\na tu amor, mi Dios, mi rey."}, {"id": "tambolidero", "title": "Tambolidero", "text": "El camino que lleva a Belén\nbaja hasta el valle que la nieve cubrió.\nLos pastorcillos quieren ver a su Rey,\nle traen regalos en su humilde zurrón\nal Redentor, al Redentor.\n\nYo quisiera poner a tus pies\nalgún presente que te agrade Señor,\nmas Tú ya sabes que soy pobre también,\ny no poseo más que un viejo tambor.\nrom pom pom pom, rom pom pom pom\n\n¡En tu honor frente al portal tocaré\ncon mi tambor!\n\nEl camino que lleva a Belén\nbaja hasta el valle que la nieve cubrió.\nLos pastorcillos quieren ver a su Rey,\nle traen regalos en su humilde zurrón\nal Redentor, al Redentor.\n\nCuando Dios me vio tocando ante El me sonrió.[C"}, {"id": "tarde-te-ame", "title": "Tarde te ame", "text": "Tarde te amé, belleza i - nfinita, tarde te amé,\nbelleza siempre antigua y siempre nueva.\n\nTarde te amé, belleza infinita, tarde te amé,\nbelleza siempre antigua y siempre nueva.\nSupe Señor, que estabas en mi alma, y yo estaba\nAsí te buscaba, mirando la belleza de lo creado.\nTarde te amé, belleza infinita, tarde te amé,\n\nBelleza siempre antigua y siempre nueva.\nTú estabas conmigo, mas yo buscaba fuera, y\nFui un prisionero de tus criaturas, lejos de ti.\nTarde te amé, belleza infinita, tarde te amé,\nbelleza siempre antigua y siempre nueva.\n\nSeñor, Tú me llamaste, tu voz a mí llegó, curando\nCon tu Luz brillaste, cambiando mi ceguera en\nTarde te amé, belleza infinita, tarde te amé,\nbelleza siempre antigua y siempre nueva.\n\ntarde te amé,\n\ntarde te amé,\n\nfuera.\n\ntarde te amé,\n\nno te encontraba.\n\ntarde te amé,\n\nmi sordera.\nun resplandor.\ntarde te amé,\n\nSeñor, yo te he gustado, siento hambre y sed, ansío tu paz.\nTarde te amé, belleza infinita, tarde te amé, tarde te amé,\nbelleza siempre antigua y siempre nueva."}, {"id": "te-adoramos-jes-s", "title": "Te adoramos Jesús", "text": "Te adoramos, J-esús\nTe adoramos, J-esús\nTe adoramos, J-esús\nTe adoramos, J-esús\n\nPresente, y oculto en el pan\nPresente, y oculto en el pan.\nTu presencia es real.\nTu presencia es real.\nTe alabamos Jesús ....\nTe amamos Jesús ....."}, {"id": "te-alabar-te-glorificar", "title": "Te alabaré te glorificaré", "text": "Eres Tú la única razón de mi adoración, oh Jesús\nEres Tú la esperanza que anhelé tener, oh Jesús\nConfío en ti, me has ayudado\nTu salvación me has regalado\nHoy hay gozo en mi corazón, con mi canto te alabaré\nTe alabaré. Te glorificaré, te alabaré mi buen Jesús (x2)\nEn todo tiempo te alabaré, en todo tiempo te adoraré (x2)\nTe alabaré. Te glorificaré, te alabaré mi buen Jesús (x2)"}, {"id": "ten-piedad-de-mi-se-or", "title": "Ten piedad de mi Señor", "text": "Ten piedad de mí, Señor,\nten piedad, ten piedad.\nCristo, cristo y ten piedad,\nten piedad, ten piedad.\nTen piedad de mí, Señor,\nten piedad, ten piedad."}, {"id": "todo-cambio", "title": "Todo cambio", "text": "Brotó de mi alma una nueva canción,\nY de pronto el enemigo, se confundió\nAntes no entendía, lo que había en mi canción\nPero alabé a Cristo, Allí todo cambió//\n\nAlábale, que el es bueno\nY reina con poder\nAlábale que todo oscuridad\nTiembla ante Él\nNo es un cuento es mi historia\n\nLo que mi Padre me enseñó,\nCuando alabé a Cristo\nAllí todo cambió//\nEstrofa 2\nAl mencionar Su nombre, montanas moverán\n\nY lo que estaba muerto, Lo resucitara,\nAntes no entendía, lo que había en mi canción\nPero alabe a Cristo, y allí todo cambió.\n\nMe corono y me levanto, rompió las cadenas\nNueva canción de adoración, corre por mis venas\nExáltale, Y vas a ver, como rompe tinieblas"}, {"id": "todo-es-tuyo", "title": "Todo es tuyo", "text": "Mis alegrías y mis tristezas\nLo que tengo y lo que soy\nTodos mis sueños, y mis anhelos\nTodo te lo entrego, Dios\n\nTODO ES TUYO, TODO ES TUYO\nHAZ LO QUE QUIERAS DE MI\nTODO ES TUYO, TODO ES TUYO\nJESÚS, YO CONFÍO EN TI\nToma mi tiempo, y mis talentos\nToma mis manos y mi voz\nPara tu gloria, para tu Reino\nTodo te lo entrego, Dios\n\nTODO TODO ... TE ENTREGO SEÑOR(X6)"}, {"id": "trae-aqu-el-cielo", "title": "Trae aquí el cielo", "text": "Ángeles del cielo vengan a cantar\nSe escuchan sus voces en este lugar\nAunque parezca locura\nAunque sé que no es normal por la Fe sucederá\n\nCosas invisibles que nadie ha tocado\nSonidos del cielo que nadie ha escuchado\nCosas que no son normales\nCosas sobrenaturales por la Fe sucederá\n\nAbre nuestros ojos como Eliseo\nMuéstranos el cielo muéstranos el cielo\n\nInúndanos de tu gloria inúndanos de tu gloria\nTrae aquí el cielo Trae aquí el cielo // (BIS)\n\nAnte tu gloria demonios caen\nHuye la muerte ya no hay enfermedad\n\nEl cielo aquí está"}, {"id": "t-el-nico-rey", "title": "Tú el único Rey", "text": "TÚ EL ÚNICO REY QUE TIENE QUE REINAR\nEL ÚNICO SEÑOR AL QUE VOY A ALABAR.\nHOY LEVANTO EL CORAZÓN AL QUE LO CONQUISTÓ\nSIMPLEMENTE PORQUE TÚ ERES DIOS.\n\nQuiero ponerte por encima de todo\nEn casa momento sentarte en el trono\nQue tú alabanza esté siempre en mi boca\nY reconocer que Tú eres Dios.\n\nQue alabarte a ti Señor sea siempre lo primero\nFijo mi mirada en el cielo.\n\nTÚ EL ÚNICO REY...\n\nY a ti toda alabanza Todo el poder\ny el honor Toda la gloria al Señor.(x4)\n\nTÚ EL ÚNICO REY...(x2)"}, {"id": "tu-en-mi-yo-en-ti", "title": "Tu en mi yo en ti", "text": "(4x)\n\nMe amas tanto que te das para mí\nTe haces pequeño para habitar en mí\nTú en mí\nYo en Ti\nTú en mí\nYo en Ti\n\nMe amas tanto que quisiste quedarte\nVives verdaderamente en cuerpo y sangre\nTú en mí\nYo en Ti\nTú en mí\nYo en Ti\n\nNo soy digno\nDe que entres\nEn mi casa\nPero una palabra bastará\nPara sanarme\n\nQuiero que entres\nSolo una palabra bastará\nTú en mí\nYo en Ti\nSolo una palabra bastará\n\nTú en mí\nYo en Ti\nSolo una palabra bastará\n\nMe amas tanto que te das para mí\nTe haces pequeño para habitar en mí\nTú en mí\nYo en Ti\nTú en mí\nYo en Ti\n\nVives verdaderamente en cuerpo y sangre\nTú en mí\nYo en Ti\nTú en mí\nYo en Ti\n\nNo soy digno\nDe que entres\nEn mi casa\nPero una palabra bastará\nPara sanarme\n\nQuiero que entres\nSolo una palabra bastará\nTú en mí\nYo en Ti\nSolo una palabra bastará\n\nTú en mí\nYo en Ti\nSolo una palabra bastará\n\n(2x)\n\n(2x)"}, {"id": "t-estas-aqu", "title": "Tú estas aquí", "text": "Aunque mis ojos no te puedan ver\nTe puedo sentir sé que esta aquí.\nAunque mis manos no pueden tocar\nTu rostro señor Sé que estas aquí, oH\n\nMi corazón puede sentir tu presencia\nTu estas aquí, Tú estas aquí.\nPuedo sentir tu majestad\nTu estas aquí, Tú estas aquí.\n\nMi corazón puede mirar tu hermosura\nTu estas aquí, Tu estas aquí.\nPuedo sentir tu gran amor\nTu estas aquí, Tu estas aquí."}, {"id": "tuya-es-mi-vida", "title": "Tuya es mi vida", "text": "Quiero vivir una vez más\nEl momento prodigioso\nEn el que tú, Cristo amoroso\nComo alimento vendrás.\n\nDulce como el vino,\nMitigante como el pan,\nEl mismo pan y el mismo vino\nQue en espigas y racimos\nPoblaron la viña y el trigal.\n\nTuyo es mi cuerpo y mi corazón,\nTuyas son mis fantasías,\nMis fracasos y alegrías,\nTuya es mi vida señor.\n\nPero aunque soy tuyo\nY siempre lo seré\nHoy he venido a ofrendarme\nA tu inmenso amor confiarme\nEn esta sublime acción de fe.\n\nToma dios mi ser entero,\nEs muy pobre, es pequeño,\nPero es lo mejor que puedo ofrecer"}, {"id": "tuyas-son", "title": "Tuyas son", "text": "La Bendición y la Gloria, la Sabiduría\nLa Acción de Gracias y el Poder\nLa Honra y toda la Fortaleza\n¡¡Tuyas son, Bendito Dios!\n¡¡Tuyas son, Bendito Dios!\n¡¡Para siempre, Amén , Amén!\n\n¡¡Tuyas son, Bendito Dios!\n¡¡Tuyas son, Bendito Dios!\n¡¡Para siempre, Amén , Amén!"}, {"id": "un-coraz-n-que-mana", "title": "Un corazón que mana", "text": "Decidle a todos TRASTE 0\na la fuente de\nHay un corazón que mana sol,\nque hay una\nque palpita en el sagrario,\ndentro de este\n\nun corazón solitario,\nDecidles que que se alimenta de amor.\nque todo tiene\nEs un corazón paciente,\nque Jesucristo\nes un corazón amigo,\n\ndecidles que\nel que habita en el olvido,\nEs el corazón el corazón de tu Dios.\nen la casa de\nEs un corazón que ama,\nEl corazón que\n\nun corazón que perdona,\na los dos de\nque te conoce y que toma\nEs el corazón de tu vida lo peor.\nrico amó con\nQue comenzó esta tarea\n\nel que a Pedro\nuna tarde en el calvario\ndespués de\ny que ahora desde el sagrario\nEs el corazón tan sólo quiere tu amor.\ndel huerto de\n\nQue amando\nhizo creer al\n\nque vengan Es el corazón que salva\nla vida, por su fe a quien se le acerca.\nhistoria escondida Que mostró su herida abierta\ncorazón. al apóstol que dudó.\n\nhay esperanza,\nun sentido,\nestá vivo,\nexiste Dios.\n\nque llora\nBetania.\nacompaña\nEmaús.\n\nque al joven\nla mirada,\nperdonaba\nla negación.\n\nen lucha\nlos olivos.\na los enemigos\nladrón."}, {"id": "un-segundo", "title": "Un segundo", "text": "(Verso 1)\nSi por un segundo vieras cómo te miro\nCuando duermes, cierras los ojos, yo ahí sigo\nSe me cae la baba, imposible no mirar\nNo quiero dejar de hacerlo, no lo intentes imaginar\n\n(Verso 2)\nSi por un segundo vieras cómo te escucho\nCada ruido, cada palabra, y cuando no hablas\nY hables o estés callado, sólo me importa si estás\nEn mi amor cabe el silencio, cabe hablar y mucho\n\nReviento de amor, estoy temblando de gozo\nTe como con la mirada, estás aquí y no estás\nCada lágrima, cada risa, en mi memoria se han\nCada detalle de tu cuerpo y de tu alma fueron\nNo creo que aguante más contenerme aquí detrás\nQuiero entrar, hacerte mío, curar tu herida si\nSi por un segundo vieras cómo te miro\nNo querrías ver nada más\n\nmucho\n\nmás\n\ngrabado\npensados\n\nme la das\n\nSi por un segundo vieras cuánto te amo\nYo solo sé entregarme, aunque sea en vano\nY tiemblo al imaginar cuando llegues al cielo\nCostará respirar en el abrazo que nos daremos\n\n(Verso 4)\nSi por un segundo vieras lo que hay por llegar\nLo que aguarda escondido, casualidades sin azar\nLo sueño tantas veces en cada don qué puedo hacer\nTú recibes mi regalo, al cielo miras a agradecer\n\n(Estribillo)\nReviento de amor, estoy temblando de gozo\nHay tanta locura en este amor que no controlo\nPierde tu vida, recibirás la eternidad\nLa alegría de ser esclavo, esclavo de mi libertad\nSi por un segundo vieras cómo te miro\nNo qu errías ver nada más"}, {"id": "una-rosa-blanca-para-mar-a", "title": "Una rosa blanca para María", "text": "Traigo una rosa blanca para María, para María,\nEs una rosa suave y sin espinas, y sin espinas\nporque el pecado no ha conocido,\nporque sin mancha ella ha vivido\npor su pureza, su ser maternal\npor su dulzura y su santidad BIS\n\nTraigo una rosa roja para María, para María, para\nComo ella quiero darle toda mi vida, toda mi\nporque al mirar a su hijo en la cruz\nsu corazón traspasado quedó\ny aquella herida se transformó\nen el camino más grande de amor. BIS\n\nTraigo una rosa blanca para María, para María,\nComo ella quiero darle toda mi vida, toda mi\n\npara María\ny sin espinas\n\nMaría\nvida, toda mi vida\n\npara María\nvida, toda mi vida"}, {"id": "vamos-con-gozo", "title": "Vamos con gozo", "text": "Vamos con gozo, el Padre nos llama\nVen en espíritu y en verdad\nVamos cantando, dándole gracias.\nTodo ha hecho nuevo nuestro salvador.\nEstribillo\n\n¡ALEGRATE, OH, PUEBLO SANTO!\nVEN Y ALABALE A ÉL\nY POSTRATE EN SU PRESENCIA:\n¡CRISTO DE REYES ES REY!\n\n(¡CRISTO DE REYES ES REY!)\n\nDios creador misericordioso\nRodeado de gracia y digno de honor\nSentado en el trono reinando glorioso\nAhora y por siempre alabanzas a Él.\n\nAl son de trompetas vendrán las naciones.\nLos sacerdotes en su nombre irán\nMostrando el poder a las generaciones\ny con alabanzas su Reino de paz."}, {"id": "vaso-nuevo", "title": "Vaso nuevo", "text": "Gracias quiero darte por amarme,\ngracias quiero darte yo a ti, Señor.\nHoy soy feliz porque te conocí,\ngracias por amarme a mí también.\n\nYo quiero ser, Señor amado,\ncomo el barro en manos del alfarero;\ntoma mi vida, hazla de nuevo.\nYo quiero ser un vaso nuevo.\n\nTe conocí y te amé,\nte pedí perdón y me escuchaste.\nSi te ofendí,\nperdóname, Señor, pues te amo\ny nunca te olvidaré."}, {"id": "ven-ahora", "title": "Ven ahora", "text": "Ven ahora (ven ahora)\nSanto Espíritu, (Santo Espíritu)\nVen y toma (ven y toma)\ntu lugar (tu lugar) (2)\n\nSomos Sión, Tú eres Rey.\nVen y úngenos, Señor.\nVen ahora, ven a mí. (2"}, {"id": "ven-esp-ritu-de-dios-sobre-mi", "title": "Ven Espíritu de Dios sobre mi", "text": "VEN, ESPÍRITU DE DIOS\n\nVEN, ESPÍRITU DE DIOS, SOBRE MÍ,\nME ABRO A TU PRESENCIA,\nCAMBIARÁS MI CORAZÓN.\nVEN, ESPÍRITU DE DIOS, SOBRE MI(sobre mí)\nME ABRO A TU PRESENCIA,\nCAMBIARÁS MI CORAZÓN.\n\nToca mi debilidad, toma todo lo que soy.\nPongo mi vida en tus manos y mi ser.\nPoco a poco llegarás a inundarme de tu luz.\nTú cambiarás mi pasado. Cantaré.\nQuiero ser signo de paz, quiero compartir mi ser,\nyo necesito tu fuerza, tu valor.\nQuiero proclamarte a Ti, ser testigo de tu amor,\nentra y transforma mi vida, ven a mí."}, {"id": "ven-esp-ritu-ven", "title": "Ven Espíritu ven", "text": "Ven Espíritu, ven\nY lléname Señor, con tu preciosa unción (2)\nPurifícame y lávame,\nRenuévame, restáurame, Señor\nCon tu poder. (x2)\nTe quiero conocer"}, {"id": "vida-en-abundancia", "title": "Vida en abundancia", "text": "VIDA EN ABUNDANCIA\nLos lirios del campo y las aves del cielo\nno se preocupan, porque están en mis manos.\nTené confianza en mí, acá estoy junto a vos.\n\nAmá lo que sos y tus circunstancias,\nestoy con vos, con tu cruz en mi espalda.\nTodo terminará bien, yo hago nuevas todas\n\nYo ven---go a traerte Vi--da,\nVida en abundan--cia,\nen abundancia.\n\nYo soy el C-ami--no,\nla Verdad y la Vi--da,\nVida en abundan--cia,\nen abundancia.\n\nNo hice al hombre para que esté solo.\ncaminen juntos como hermanos,\nsopórtense mutuamente,\námense unos a otros.\n\nLa felicidad de la Vida Eterna\nempieza conmigo en la tierra.\nSentite vivo,\nla fiesta del Reino comienza acá.\n\nAnimo tus sueños y tus proyectos,\ntodas tus búsquedas y tus anhelos.\nYa oí tu plegaria,\nlas cosas.\narrojate a la esperanza.\n\nSubí a mi barca, navegá mar adentro,\nen lo profundo está lo verdadero.\nAnimate a volar,\nla aventura de confiar."}, {"id": "vine-a-adorarte", "title": "Vine a adorarte", "text": "Tú eres la luz que brillo en las tinieblas\nAbrió mis ojos pude ver\nMi corazón adora tu hermosura\nEsperanza de mi vida eres tú\n\nVine a adorarte, vine a postrarme\nVine a decir que eres mi Dios\nSolo Tú eres grande, solo tu eres digno\nEres asombroso para mí (x2)\n\nTu eres el rey, grandemente exaltado\nGlorioso por siempre Señor\nAl mundo que creaste, humilde viniste\nY pobre te hiciste por Amor\n\nNunca sabré cuánto costó.\nVer mi maldad sobre esa cruz"}, {"id": "y-alabandote", "title": "Y alabandote", "text": "Cómo podré agradecer tanta bendición\nCómo podré responder a tu amor\nLevantando mis manos, Señor\nDeclarando que tú eres Dios\ny dejándome llevar por el soplo de tu amor\nY alabándote, y alabándote, y alabándote Señor, mi Dios\n\n(x2)\n\nQuiero adorarte, Señor, desde el corazón\ny descalzarme ante tí, santo Dios.\nTú perfume me inunda, Señor,\ntu presencia está dentro de mí\ny tu gracia se derrama por todo este lugar\nY alabándote, y alabándote, y alabándote Señor, mi Dios\n\n(x2)"}, {"id": "ya-no-eres-pan-y-vino", "title": "Ya no eres pan y vino", "text": "Ya no eres pan y vino,\nahora que eres cuerpo y sangre, vives en mí\nde rodillas yo caigo al contemplar tu bondad,\ncomo no te voy a adorar\nMientras te pierdes en mis labios,\ntu gracia va inundando todo mi corazón\npor esa paz que me llena de alegría mi ser\ncomo no te voy a adorar\n\nSeñor Jesús, mi salvador,\namor eterno, amor divino\nya no falta nada, lo tengo todo, te tengo a tí (bis)\nDueño y Rey del universo\ncomo puede ser posible que busques mi amor\nTú tan grande y yo pequeño y te fijas en mi\n\ncomo no te voy a adorar\nDe rodillas yo te pido\nque el día cuando tu me llames sea como hoy\npara mirarte a los ojos y poderte decir\ncomo no te voy a adorar\n\n(Coro)"}, {"id": "ya-no-soy-esclavo", "title": "Ya no soy esclavo", "text": "Me envuelves hoy con una canción\nMelodía de Tu amor.\nCantas libertad en mi adversidad\nHasta que huya el temor.\n\nYa no soy un esclavo del temor\nYo soy hijo de Dios (x2)\n\nDesde el vientre fui escogido en Ti\nMe llamó el amor.\nDe nuevo nací, recibido en Ti\nTu sangre en mi fluyó.\n\nYa no soy un esclavo del temor\nYo soy hijo de Dios (x2)\n\nEstoy rodeado\nPor los brazos del Padre,\nEstoy rodeado\nPor canciones de libertad\n\nFuimos liberados\nDe ataduras\nSomos los hijos y las hijas\nCantaremos libres.\n\nOh oh oh oh\n\nAbriste el mar para que yo camine\nTu amor ahogo todo el temor\nMe rescataste y hoy yo cantare\nYo soy hijo de Dios. (x2) (x2)"}, {"id": "ya-viene-mi-dios", "title": "Ya viene mi Dios", "text": "YA VIENE MI DIOS, YA viene mi rey\n\nYA VIENE MI DIOS, YA VIENE MI REY.\n\nYA VIENE, YA VIENE MI salvador,\n\nYA VIENE, YA VIENE MI REY.\n\nEs un pobre obrero nacido en Belén,\n\nsu madre, María, su padre, José.\n\nYa viene, ya viene mi salvador,\n\nya viene, ya viene mi Rey.\n\nYA VIENE MI DIOS ...\n\nÉl tiene unos ojos que hablan de amor,\n\nque hablan del Padre, que hablan de Dios.\n\nYa viene, ya viene mi salvador,\n\nya viene, ya viene mi Rey.\n\nYA VIENE MI DIOS ...\n\nMI7\nMurió en un madero lleno de dolor,\nmurió por los hombres\nLAm\nmuy lleno de amor.\n\nMI7\nYa viene, ya viene mi salvador,\nLAm\nya viene, ya viene mi Rey.\n\nLAm\nYA VIENE MI DIOS ...\n\nHa entrado en la muerte,\nMI7\nha entrado mi Dios,\nLAm\nya viene, ya sube, ya llega el Señor.\n\nMI7\nQue canten, que griten: ¡Resucitó!\nLAm\nMi Dios ha vencido, salió por amor.\n\nLAm\nYA VIENE MI DIOS ..."}, {"id": "yo-navegar", "title": "Yo navegaré", "text": "Espíritu de Dios Llena mi vida\nLlena mi alma Llena mi ser\nEspíritu de dios Llena mi vida\nLlena mi alma Llena mi ser\n\nY lléname (Lléname, Lléname)\nCon tu presencia (Lléname, Lléname)\nCon tu poder (Lléname, Lléname)\nCon tu amor (x2)\n\nEspíritu Santo, ven a arder.\nDerrama tu fuego y tu poder.\nActúa en mí, actúa en mí, actúa en mí (x2)\nEstás derramando la Unción aquí (x4)\n\nDESCIENDE, ESPÍRITU SANTO\n\nDesciende, Espiritu Santo\nDesciende, Fuego de Dios\nY llena con tu presencia, este lugar\n\nAQUÍ ESTÁ EL ESPÍRITU\n\nLo puedo sentir moviéndose en mi\nHaz lo que tengas que hacer\nConfío en tu palabra\nCreo en tu poder\n\nCOMO BRISA SUAVE\n\nComo brisa suave\ncomo la lluvia que cae\nVen, Espíritu Santo\nVen, Espíritu Santo\n\nVEN ESPIRITU SANTO\n\nTrae tu paz, tu calma\nVen a ayudarme a hacer silencio en mi interior\n\nEnséñame a escuchar tu dulce voz\nEnséñame a escuchar tu dulce voz\nEspíritu de Dios\n\nESPÍRITU SANTO VEN\n\nEspíritu Santo ven,\nven y lléname de Ti.\nEspíritu Santo ven.\n\npara que sólo tu Amor\npueda habitar\ny en tu regazo descansar,\nSeñor,\ny en tu regazo descansar,\nmi Dios.\n\nVEN, ESPÍRITU DE DIOS, SOBRE MÍ,\nME ABRO A TU PRESENCIA,\nCAMBIARÁS MI CORAZÓN.\nVEN, ESPÍRITU DE DIOS, SOBRE MI(sobre mí)\nME ABRO A TU PRESENCIA,\nCAMBIARÁS MI CORAZÓN.\n\nVen Espíritu, ven\nY lléname Señor, con tu preciosa unción (2)\nPurifícame y lávame,\nRenuévame, restáurame, Señor\nCon tu poder. (x2)\nTe quiero conocer\n\nAnhelamos tu poder, derrama tu fuego y llena\nAnhelamos tu poder, derrama tu fuego como\n\neste lugar\nen pentecostés\n\nEnvía tu fuego y quémanos\nComo incienso ardiendo ante Ti (x2)\nSeñor, Señor, tu fuego ardiendo está para la\nSeñor, Señor, pon ese fuego en mí, que arda\nEnvía tu fuego y quémanos\n\neternidad\npara ti\n\nquien lo oiga, que diga: ¡ven!\nquien tenga sed que se acerque\ny tome el don del agua de la Vida\nMARANA THA, ESPOSO, VEN\nMARANA THA, AMADO MIO\nMARANA THA, SEÑOR JESÚS,\nMARANA THA, VEN SANTA TRINIDAD\n\nMARANATHA 2\n\nven a mi ser, ven a mi vida.\nVen Espíritu de amor,\nven a morar, Maranathá.\n\nHoy la vida que me das\nte invoca en mi dolor\ny clama \"Ven, Señor\".\nVen y cambia mi existir,\ntransforma mi penar\nen gloria hacia Ti\n\nVen y úngenos, Señor.\nVen ahora, ven a mí. (2\n\nRuah, ruah, ruah x2\n\nNo es el poder ni la fuerza\n\nSino el espiritu de dios\n\nTé llamo, te llamo\n\nEstribillo\nII. Ven a Él, sin temor, Sanará tu corazón\nTe llama, te llama.\n\nCree en Él, vivirás, En espíritu y verdad.\nTe llama, te llama\n\nEstribillo\n\nOH TRINIDAD INFINITA\n\nOh trinidad infinita\nUnidad en comunión\nEnvuélveme en tu misterio\n// Has morada en mi interior//\n\nQue mi vida sea alabanza\nQue mi voz te pueda honrar\nY en el canto de los siglos\nTu nombre pueda exaltar\n\nESTRIBILLO\n\nDesciende como fuego\nComo en pentecostés\nY lléname de nuevo (x2)\n\nYo adoraré\nAl Dios que da vida\nQue me comprende\nSin ninguna explicación (x2)\n\nEspíritu, espíritu\nDesciende como fuego\nComo en pentecostés\nY lléname de nuevo (x2)"}, {"id": "yo-te-amo", "title": "Yo te amo", "text": "No existe palabra\nque pueda expresar lo que siento,\ntan grande es este sentimiento\nque sobrepasa mi razón.\nLlegaste a mi vida\ncuando más te necesitaba\n\nMi alma a gritos te llamaba\ny tu escuchaste mi clamor.\nHoy solo se que te necesito porque...\nYo te Amo,\ncon toda mi mente, con todas mis fuerzas\ncon todo mi corazón.\n\nYo te Amo,\nComo jamás había amado.\nPor sobre todas las cosas te Amo a ti, Señor.\nPor ti descubrí\nla grandeza de amar sin medida.\nEn ti conocí la verdad\n\nque le dio libertad a mi vida\nTú me salvaste\ny como agradecerte? No, no será sufciente\ncuánto pueda darte, cuánto pueda amarte.\nYo solo se, que te necesito porque...\n\nYo te Amo,\ncon toda mi mente, con todas mis fuerzas\ncon todo mi corazón.\nYo te Amo,\nComo jamás había amado.\nPor sobre todas las cosas te Amo a ti, Señor.\n\nTú, como el aire que respiro,\npoco a poco te has convertido en mi necesidad.\nQué no dejaría? por tener un día,\nun segundo junto a ti en la eternidad.\n\nYo te Amo,\ncon toda mi mente, con todas mis fuerzas\ncon todo mi corazón.\nYo te Amo,\nComo jamás había amado.\nPor sobre todas las cosas te Amo a ti, Señor"}]</script>
+
+  <!-- Librerías externas cargadas de forma asíncrona para que NUNCA bloqueen los botones -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" async></script>
+
   <script>
-    const COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
-    let songs = [];
-    let edits = JSON.parse(localStorage.getItem('vdm_edits') || '{}');
-    let folders = JSON.parse(localStorage.getItem('vdm_folders') || '[]');
-    let activeFolder = 'ALL';
-    let editingFolderIdx = null;
-    let folderSet = new Set();
-    let activeSong = null;
-    let scanner = null;
-    let loadErrorMsg = '';
+    (function() {
+      const COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
+      let songs = [];
+      let edits = {};
+      let folders = [];
+      try { edits = JSON.parse(localStorage.getItem('vdm_edits') || '{}'); } catch(e) {}
+      try { folders = JSON.parse(localStorage.getItem('vdm_folders') || '[]'); } catch(e) {}
 
-    function initTheme() {
-      const mode = localStorage.getItem('vdm_mode') || 'dark';
-      const color = localStorage.getItem('vdm_accent') || '#38bdf8';
-      setMode(mode);
-      setAccent(color);
-      document.getElementById('colorSwatches').innerHTML = COLORS.map(c =>
-        `<div class="swatch ${c === color ? 'active' : ''}" style="background:${c}" onclick="setAccent('${c}')"></div>`
-      ).join('');
-    }
+      let activeFolder = 'ALL';
+      let editingFolderIdx = null;
+      let folderSet = new Set();
+      let activeSong = null;
+      let scanner = null;
 
-    function setMode(mode) {
-      document.documentElement.setAttribute('data-theme', mode);
-      localStorage.setItem('vdm_mode', mode);
-    }
+      function setMode(mode) {
+        document.documentElement.setAttribute('data-theme', mode);
+        try { localStorage.setItem('vdm_mode', mode); } catch(e) {}
+      }
 
-    function setAccent(hex) {
-      document.documentElement.style.setProperty('--accent', hex);
-      document.documentElement.style.setProperty('--accent-soft', hex + '28');
-      localStorage.setItem('vdm_accent', hex);
-      document.getElementById('customColor').value = hex;
-      document.querySelectorAll('.swatch').forEach(s => {
-        s.classList.toggle('active', s.style.backgroundColor === hex);
-      });
-    }
-
-    function extractRawSongs(raw) {
-      if (Array.isArray(raw)) return raw;
-      if (raw && Array.isArray(raw.songs)) return raw.songs;
-      if (raw && Array.isArray(raw.canciones)) return raw.canciones;
-      if (raw && typeof raw === 'object') {
-        return Object.entries(raw).map(([key, val]) => {
-          if (typeof val === 'string') return { id: key, title: key, lyrics: val };
-          return { id: val.id ?? key, ...val };
+      function setAccent(hex) {
+        document.documentElement.style.setProperty('--accent', hex);
+        document.documentElement.style.setProperty('--accent-soft', hex + '28');
+        try { localStorage.setItem('vdm_accent', hex); } catch(e) {}
+        const picker = document.getElementById('customColor');
+        if (picker) picker.value = hex;
+        document.querySelectorAll('.swatch').forEach(s => {
+          s.classList.toggle('active', s.dataset.color === hex);
         });
       }
-      return [];
-    }
 
-    async function loadSongs() {
-      loadErrorMsg = '';
-      let rawSongs = [];
-      try {
-        const res = await fetch('songs.json');
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const text = await res.text();
-        const parsed = JSON.parse(text);
-        rawSongs = extractRawSongs(parsed);
-        localStorage.setItem('vdm_raw_songs', JSON.stringify(rawSongs));
-      } catch (e) {
-        const cached = localStorage.getItem('vdm_raw_songs');
-        if (cached) {
-          rawSongs = JSON.parse(cached);
+      function initTheme() {
+        let mode = 'dark';
+        let color = '#38bdf8';
+        try {
+          mode = localStorage.getItem('vdm_mode') || 'dark';
+          color = localStorage.getItem('vdm_accent') || '#38bdf8';
+        } catch(e) {}
+        setMode(mode);
+        const box = document.getElementById('colorSwatches');
+        box.innerHTML = COLORS.map(c =>
+          `<div class="swatch ${c === color ? 'active' : ''}" data-color="${c}" style="background:${c}"></div>`
+        ).join('');
+        box.addEventListener('click', (e) => {
+          const sw = e.target.closest('.swatch');
+          if (sw) setAccent(sw.dataset.color);
+        });
+        setAccent(color);
+      }
+
+      function loadEmbeddedSongs() {
+        let base = [];
+        try {
+          const el = document.getElementById('embedded-songs');
+          base = JSON.parse(el.textContent);
+        } catch(e) {
+          base = [];
+        }
+        songs = base.map((s, idx) => {
+          const id = String(s.id || (idx + 1));
+          const ed = edits[id];
+          return {
+            id: id,
+            title: (ed && ed.title) ? ed.title : (s.title || 'Canción ' + (idx + 1)),
+            text: (ed && ed.text) ? ed.text : (s.text || '')
+          };
+        });
+        renderFolders();
+        renderSongs();
+      }
+
+      function renderFolders() {
+        const bar = document.getElementById('foldersBar');
+        let h = `<button type="button" class="chip ${activeFolder === 'ALL' ? 'active' : ''}" data-folder="ALL">Todas (${songs.length})</button>`;
+        folders.forEach((f, idx) => {
+          h += `<button type="button" class="chip ${activeFolder === idx ? 'active' : ''}" data-folder="${idx}">📁 ${f.name} (${f.songIds.length})</button>`;
+        });
+        bar.innerHTML = h;
+
+        const sub = document.getElementById('folderSubBar');
+        if (activeFolder !== 'ALL' && folders[activeFolder]) {
+          const f = folders[activeFolder];
+          sub.innerHTML = `
+            <span>Carpeta: <strong>${f.name}</strong></span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn" id="btnManageFolderSongs">Añadir / Quitar</button>
+              <button type="button" class="btn" id="btnDeleteFolder">Eliminar</button>
+            </div>
+          `;
+          document.getElementById('btnManageFolderSongs').onclick = () => openEditFolder(activeFolder);
+          document.getElementById('btnDeleteFolder').onclick = () => deleteFolder(activeFolder);
         } else {
-          loadErrorMsg = 'No se pudo leer assets/songs.json (' + e.message + ')';
+          sub.innerHTML = `<span>${songs.length} canciones listas</span>`;
+        }
+
+        const sel = document.getElementById('qrFolderSelect');
+        sel.innerHTML = folders.length
+          ? folders.map((f, idx) => `<option value="${idx}">${f.name} (${f.songIds.length})</option>`).join('')
+          : `<option value="">Crea primero una carpeta</option>`;
+      }
+
+      function selectFolder(idx) {
+        activeFolder = idx;
+        renderFolders();
+        renderSongs();
+      }
+
+      function renderSongs() {
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        let list = songs;
+
+        if (activeFolder !== 'ALL' && folders[activeFolder]) {
+          const ids = folders[activeFolder].songIds;
+          list = ids.map(id => songs.find(s => s.id === id)).filter(Boolean);
+        }
+
+        if (q) {
+          list = list.filter(s => s.title.toLowerCase().includes(q) || s.text.toLowerCase().includes(q));
+        }
+
+        const cont = document.getElementById('songsContainer');
+        if (!list.length) {
+          cont.innerHTML = `<div class="box"><p style="margin:0;">No hay canciones en esta vista.</p></div>`;
+          return;
+        }
+
+        cont.innerHTML = list.map(s => `
+          <div class="song-item" data-song-id="${s.id}">
+            <div class="song-title">${s.title}</div>
+            ${edits[s.id] ? '<span class="tag">Editada</span>' : ''}
+          </div>
+        `).join('');
+      }
+
+      function openCreateFolder() {
+        editingFolderIdx = null;
+        folderSet = new Set();
+        document.getElementById('folderModalTitle').textContent = 'Nueva carpeta';
+        document.getElementById('folderNameInput').value = '';
+        document.getElementById('folderSearchInput').value = '';
+        renderChecklist();
+        openModal('folderModal');
+      }
+
+      function openEditFolder(idx) {
+        editingFolderIdx = idx;
+        folderSet = new Set(folders[idx].songIds);
+        document.getElementById('folderModalTitle').textContent = 'Añadir o quitar canciones';
+        document.getElementById('folderNameInput').value = folders[idx].name;
+        document.getElementById('folderSearchInput').value = '';
+        renderChecklist();
+        openModal('folderModal');
+      }
+
+      function renderChecklist() {
+        const f = document.getElementById('folderSearchInput').value.toLowerCase().trim();
+        const box = document.getElementById('checklistBox');
+        const items = songs.filter(s => !f || s.title.toLowerCase().includes(f));
+        box.innerHTML = items.map(s => {
+          const isIn = folderSet.has(s.id);
+          return `
+            <label style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 4px; border-bottom:1px solid var(--navy-border); cursor:pointer;">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" data-check-id="${s.id}" ${isIn ? 'checked' : ''} style="width:18px; height:18px; margin:0;" />
+                <span>${s.title}</span>
+              </span>
+              <span style="font-size:0.75rem; color:${isIn ? 'var(--accent)' : 'var(--text-muted)'};">${isIn ? 'Incluida' : ''}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      function saveFolder() {
+        const name = document.getElementById('folderNameInput').value.trim();
+        if (!name) return alert('Escribe un nombre para la carpeta');
+        const songIds = Array.from(folderSet);
+        if (editingFolderIdx !== null) {
+          folders[editingFolderIdx] = { name, songIds };
+          activeFolder = editingFolderIdx;
+        } else {
+          folders.push({ name, songIds });
+          activeFolder = folders.length - 1;
+        }
+        try { localStorage.setItem('vdm_folders', JSON.stringify(folders)); } catch(e) {}
+        renderFolders();
+        renderSongs();
+        closeModal('folderModal');
+      }
+
+      function deleteFolder(idx) {
+        if (!confirm('¿Eliminar esta carpeta?')) return;
+        folders.splice(idx, 1);
+        try { localStorage.setItem('vdm_folders', JSON.stringify(folders)); } catch(e) {}
+        activeFolder = 'ALL';
+        renderFolders();
+        renderSongs();
+      }
+
+      function openSong(id) {
+        activeSong = songs.find(s => s.id === id);
+        if (!activeSong) return;
+        document.getElementById('detailTitle').textContent = activeSong.title;
+        document.getElementById('detailLyrics').textContent = activeSong.text;
+        document.getElementById('songDetail').style.display = 'block';
+      }
+
+      function closeSong() {
+        document.getElementById('songDetail').style.display = 'none';
+        activeSong = null;
+      }
+
+      function changeFont(delta) {
+        const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font-size-lyrics')) || 18;
+        const next = Math.min(32, Math.max(13, cur + delta));
+        document.documentElement.style.setProperty('--font-size-lyrics', next + 'px');
+      }
+
+      function openEditSong() {
+        if (!activeSong) return;
+        document.getElementById('editTitle').value = activeSong.title;
+        document.getElementById('editLyrics').value = activeSong.text;
+        openModal('editModal');
+      }
+
+      function saveEdit() {
+        if (!activeSong) return;
+        const title = document.getElementById('editTitle').value.trim();
+        const text = document.getElementById('editLyrics').value;
+        edits[activeSong.id] = { title, text };
+        try { localStorage.setItem('vdm_edits', JSON.stringify(edits)); } catch(e) {}
+        activeSong.title = title;
+        activeSong.text = text;
+        document.getElementById('detailTitle').textContent = title;
+        document.getElementById('detailLyrics').textContent = text;
+        renderSongs();
+        closeModal('editModal');
+      }
+
+      async function syncFromCloud() {
+        const url = document.getElementById('cloudUrl').value.trim() || (localStorage.getItem('vdm_cloud_url') || '');
+        const msg = document.getElementById('syncMsg');
+        if (!url) {
+          openModal('syncModal');
+          if (msg) msg.textContent = 'Pega la URL HTTPS de tu sync.json.';
+          return;
+        }
+        try { localStorage.setItem('vdm_cloud_url', url); } catch(e) {}
+        if (msg) msg.textContent = 'Sincronizando...';
+        try {
+          const res = await fetch(url + '?t=' + Date.now());
+          const data = await res.json();
+          if (data.folders) {
+            folders = data.folders;
+            localStorage.setItem('vdm_folders', JSON.stringify(folders));
+          }
+          if (data.edits) {
+            edits = Object.assign({}, edits, data.edits);
+            localStorage.setItem('vdm_edits', JSON.stringify(edits));
+          }
+          loadEmbeddedSongs();
+          if (msg) msg.textContent = '✅ Sincronizado y guardado en el móvil.';
+        } catch (e) {
+          if (msg) msg.textContent = '⚠️ Sin conexión. Usando copia guardada.';
         }
       }
 
-      songs = rawSongs.map((s, i) => {
-        const id = String(s.id ?? s.codigo ?? (i + 1));
-        const ed = edits[id];
-        const title = ed?.title ??
+      function copySyncJson() {
+        const txt = JSON.stringify({ folders, edits }, null, 2);
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        alert('JSON copiado al portapapeles.');
+      }
+
+      function renderQR(payload) {
+        const box = document.getElementById('qrBox');
+        box.style.display = 'flex';
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, { text: payload, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
+        } else {
+          box.innerHTML = '<p style="font-size:12px; margin:0 0 6px;">Sin conexión para dibujar QR. Copia este código:</p><textarea rows="3" style="width:100%; background:#fff; color:#000;">' + payload + '</textarea>';
+        }
+      }
+
+      function showFolderQR() {
+        const idx = document.getElementById('qrFolderSelect').value;
+        if (idx === '' || !folders[idx]) return alert('Elige una carpeta');
+        renderQR(JSON.stringify({ type: 'VDM_FOLDER', folder: folders[idx] }));
+      }
+
+      function shareSongQR() {
+        if (!activeSong) return;
+        openModal('syncModal');
+        renderQR(JSON.stringify({
+          type: 'VDM_EDIT',
+          id: activeSong.id,
+          title: activeSong.title,
+          text: activeSong.text
+        }));
+      }
+
+      function startScanner() {
+        if (typeof Html5Qrcode === 'undefined') {
+          return alert('El escáner de cámara requiere haber cargado la librería o usar el cuadro de texto inferior.');
+        }
+        scanner = new Html5Qrcode('reader');
+        scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (text) => {
+            stopScanner();
+            applyQR(text);
+            closeModal('qrScanModal');
+          },
+          () => {}
+        ).catch(err => alert('Error de cámara: ' + err));
+      }
+
+      function stopScanner() {
+        if (scanner) {
+          scanner.stop().catch(() => {});
+          scanner = null;
+        }
+      }
+
+      function applyQR(raw) {
+        try {
+          const d = JSON.parse(raw.trim());
+          if (d.type === 'VDM_FOLDER' && d.folder) {
+            const i = folders.findIndex(x => x.name === d.folder.name);
+            if (i >= 0) folders[i] = d.folder;
+            else folders.push(d.folder);
+            localStorage.setItem('vdm_folders', JSON.stringify(folders));
+            renderFolders();
+            alert('Carpeta "' + d.folder.name + '" añadida.');
+          } else if (d.type === 'VDM_EDIT' && d.id) {
+            edits[d.id] = { title: d.title, text: d.text || d.lyrics || '' };
+            localStorage.setItem('vdm_edits', JSON.stringify(edits));
+            loadEmbeddedSongs();
+            alert('Canción "' + d.title + '" actualizada.');
+          } else {
+            alert('Código no reconocido.');
+          }
+        } catch (e) {
+          alert('El código no es válido.');
+        }
+      }
+
+      function openModal(id) {
+        if (id === 'syncModal') {
+          try { document.getElementById('cloudUrl').value = localStorage.getItem('vdm_cloud_url') || ''; } catch(e) {}
+        }
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      // Eventos táctiles y de clic delegados (100% fiables en WebView Android)
+      document.getElementById('btnOpenSync').onclick = () => openModal('syncModal');
+      document.getElementById('btnOpenColor').onclick = () => openModal('colorModal');
+      document.getElementById('searchInput').oninput = renderSongs;
+
+      document.getElementById('navAll').onclick = () => selectFolder('ALL');
+      document.getElementById('navNewFolder').onclick = openCreateFolder;
+      document.getElementById('navScanQR').onclick = () => openModal('qrScanModal');
+      document.getElementById('navCloud').onclick = syncFromCloud;
+
+      document.getElementById('foldersBar').onclick = (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const val = chip.dataset.folder;
+        selectFolder(val === 'ALL' ? 'ALL' : Number(val));
+      };
+
+      document.getElementById('songsContainer').onclick = (e) => {
+        const card = e.target.closest('.song-item');
+        if (card) openSong(card.dataset.songId);
+      };
+
+      document.getElementById('btnCloseSong').onclick = closeSong;
+      document.getElementById('btnFontDown').onclick = () => changeFont(-2);
+      document.getElementById('btnFontUp').onclick = () => changeFont(2);
+      document.getElementById('btnEditSong').onclick = openEditSong;
+      document.getElementById('btnSongQR').onclick = shareSongQR;
+
+      document.getElementById('customColor').onchange = (e) => setAccent(e.target.value);
+      document.getElementById('btnModeDark').onclick = () => setMode('dark');
+      document.getElementById('btnModeLight').onclick = () => setMode('light');
+
+      document.getElementById('btnCloudSync').onclick = syncFromCloud;
+      document.getElementById('btnCopyJson').onclick = copySyncJson;
+      document.getElementById('btnShowQR').onclick = showFolderQR;
+      document.getElementById('btnOpenScanFromSync').onclick = () => openModal('qrScanModal');
+
+      document.getElementById('btnCloseScan').onclick = () => { stopScanner(); closeModal('qrScanModal'); };
+      document.getElementById('btnStartCam').onclick = startScanner;
+      document.getElementById('btnApplyManualQr').onclick = () => {
+        const val = document.getElementById('manualQrInput').value;
+        if (val) { applyQR(val); closeModal('qrScanModal'); }
+      };
+
+      document.getElementById('folderSearchInput').oninput = renderChecklist;
+      document.getElementById('checklistBox').onchange = (e) => {
+        const cb = e.target.closest('input[type="checkbox"]');
+        if (!cb) return;
+        const id = cb.dataset.checkId;
+        if (cb.checked) folderSet.add(id);
+        else folderSet.delete(id);
+        renderChecklist();
+      };
+      document.getElementById('btnSaveFolder').onclick = saveFolder;
+      document.getElementById('btnSaveEdit').onclick = saveEdit;
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.onclick = () => closeModal(btn.dataset.close);
+      });
+
+      window.handleAndroidBack = function() {
+        const openM = document.querySelectorAll('.modal.open');
+        if (openM.length) {
+          stopScanner();
+          openM.forEach(m => m.classList.remove('open'));
+          return true;
+        }
+        if (document.getElementById('songDetail').style.display === 'block') {
+          closeSong();
+          return true;
+        }
+        return false;
+      };
+
+      initTheme();
+      loadEmbeddedSongs();
+    })();
+  </script>
+</body>
+</html>
