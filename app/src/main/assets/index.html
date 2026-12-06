@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Voces de Magdala" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23071326'/%3E%3Crect x='42' y='44' width='22' height='92' rx='11' fill='%2338bdf8'/%3E%3Cpath d='M78 52h52a12 12 0 0 1 0 24H78zm0 36h44a12 12 0 0 1 0 24H78z' fill='%23f1f5f9'/%3E%3C/svg%3E" />
   <title>Voces de Magdala</title>
   <style>
     :root {
@@ -389,7 +393,6 @@
       <span class="role-badge" id="roleBadge" title="Pulsa para cambiar de modo">Cantante</span>
     </div>
     <div style="display:flex; gap:6px;">
-      <button type="button" class="btn" id="btnOpenSync">Sincronizar</button>
       <button type="button" class="btn accent" id="btnOpenColor">Color</button>
     </div>
   </header>
@@ -405,8 +408,7 @@
     <button type="button" class="nav-btn active" id="navAll">Canciones</button>
     <button type="button" class="nav-btn director-only" id="navNewSong">+ Canción</button>
     <button type="button" class="nav-btn director-only" id="navNewFolder">+ Carpeta</button>
-    <button type="button" class="nav-btn" id="navScanQR">QR Tablet</button>
-    <button type="button" class="nav-btn" id="navCloud">Datos Móviles</button>
+    <button type="button" class="nav-btn" id="navQR">Transferir QR</button>
   </div>
 
   <!-- Detalle de canción -->
@@ -457,32 +459,24 @@
     </div>
   </div>
 
-  <!-- Modal Sincronización -->
+  <!-- Modal Transferencia Completa por QR (sin color ni datos móviles) -->
   <div class="modal" id="syncModal">
     <div class="modal-box">
       <div class="modal-top">
-        <h3>Sincronización</h3>
+        <h3>Transferir aplicación por QR</h3>
         <button type="button" class="btn" data-close="syncModal">✕</button>
       </div>
       <div class="box">
-        <h4>1. Datos móviles / Internet (Móviles)</h4>
-        <p>Descarga carpetas y canciones del director y los guarda en el móvil para usar sin cobertura.</p>
-        <input type="text" id="cloudUrl" placeholder="https://raw.githubusercontent.com/usuario/repo/main/sync.json" />
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn accent" style="flex:1;" id="btnCloudSync">Sincronizar</button>
-          <button type="button" class="btn director-only" id="btnCopyJson">Copiar JSON</button>
-        </div>
-        <div id="syncMsg" style="font-size:0.8rem; margin-top:8px; color:var(--accent);"></div>
-      </div>
-      <div class="box">
-        <h4>2. Código QR (Tablets sin datos)</h4>
-        <p id="qrDescText">Escanea el QR del director desde la tablet para recibir las carpetas y canciones.</p>
-        <div class="director-only" style="width:100%;">
-          <select id="qrFolderSelect"></select>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn accent director-only" style="flex:1;" id="btnShowQR">Ver QR</button>
+        <h4>Enviar toda la aplicación (carpetas y canciones)</h4>
+        <p id="qrDescText">Genera el QR con todas las carpetas, canciones editadas y canciones nuevas (no cambia el color de cada dispositivo). Compatible con Android, Windows y Apple.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn accent director-only" style="flex:1;" id="btnShowQR">Generar QR completo</button>
           <button type="button" class="btn" style="flex:1;" id="btnOpenScanFromSync">Escanear QR</button>
+        </div>
+        <div id="qrPartNav" style="display:none; gap:8px; align-items:center; justify-content:space-between; margin-top:10px;">
+          <button type="button" class="btn" id="btnPrevQrPart">← Anterior</button>
+          <span id="qrPartLabel" style="font-size:0.82rem; font-weight:700;"></span>
+          <button type="button" class="btn" id="btnNextQrPart">Siguiente →</button>
         </div>
         <div id="qrBox"></div>
       </div>
@@ -550,9 +544,25 @@
       let customSongs = [];
       let folders = [];
 
-      try { edits = JSON.parse(localStorage.getItem('vdm_edits') || '{}'); } catch(e) {}
-      try { customSongs = JSON.parse(localStorage.getItem('vdm_custom_songs') || '[]'); } catch(e) {}
-      try { folders = JSON.parse(localStorage.getItem('vdm_folders') || '[]'); } catch(e) {}
+      const memoryStore = {};
+      function safeGet(key, fallback) {
+        try {
+          const v = window.localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch(e) {
+          return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+        }
+      }
+      function safeSet(key, val) {
+        memoryStore[key] = val;
+        try {
+          window.localStorage.setItem(key, val);
+        } catch(e) {}
+      }
+
+      try { edits = JSON.parse(safeGet('vdm_edits', '{}')); } catch(e) { edits = {}; }
+      try { customSongs = JSON.parse(safeGet('vdm_custom_songs', '[]')); } catch(e) { customSongs = []; }
+      try { folders = JSON.parse(safeGet('vdm_folders', '[]')); } catch(e) { folders = []; }
 
       let activeFolder = 'ALL';
       let editingFolderIdx = null;
@@ -560,9 +570,12 @@
       let activeSong = null;
       let isCreatingSong = false;
       let scanner = null;
+      let qrParts = [];
+      let qrPartIndex = 0;
+      let pendingParts = {};
 
       function getDirectorPin() {
-        try { return localStorage.getItem('vdm_director_pin') || DEFAULT_PIN; } catch(e) { return DEFAULT_PIN; }
+        return safeGet('vdm_director_pin', DEFAULT_PIN) || DEFAULT_PIN;
       }
 
       function applyRole(directorMode) {
@@ -573,8 +586,8 @@
         const qrDesc = document.getElementById('qrDescText');
         if (qrDesc) {
           qrDesc.textContent = isDirector
-            ? 'Genera el QR de la carpeta y escanéalo desde las tablets.'
-            : 'Escanea el QR del director desde la tablet para recibir las carpetas.';
+            ? 'Genera el QR con todas las carpetas y canciones (sin alterar el color de cada dispositivo) y escanéalo en Android, Windows o Apple.'
+            : 'Escanea el QR del director para recibir todas las carpetas y canciones en este dispositivo.';
         }
         document.getElementById('roleGate').style.display = 'none';
         renderFolders();
@@ -590,13 +603,13 @@
 
       function setMode(mode) {
         document.documentElement.setAttribute('data-theme', mode);
-        try { localStorage.setItem('vdm_mode', mode); } catch(e) {}
+        safeSet('vdm_mode', mode);
       }
 
       function setAccent(hex) {
         document.documentElement.style.setProperty('--accent', hex);
         document.documentElement.style.setProperty('--accent-soft', hex + '28');
-        try { localStorage.setItem('vdm_accent', hex); } catch(e) {}
+        safeSet('vdm_accent', hex);
         const picker = document.getElementById('customColor');
         if (picker) picker.value = hex;
         document.querySelectorAll('.swatch').forEach(s => {
@@ -605,12 +618,8 @@
       }
 
       function initTheme() {
-        let mode = 'dark';
-        let color = '#38bdf8';
-        try {
-          mode = localStorage.getItem('vdm_mode') || 'dark';
-          color = localStorage.getItem('vdm_accent') || '#38bdf8';
-        } catch(e) {}
+        const mode = safeGet('vdm_mode', 'dark') || 'dark';
+        const color = safeGet('vdm_accent', '#38bdf8') || '#38bdf8';
         setMode(mode);
         const box = document.getElementById('colorSwatches');
         box.innerHTML = COLORS.map(c =>
@@ -672,13 +681,6 @@
           }
         } else {
           sub.innerHTML = `<span>${songs.length} canciones disponibles</span>`;
-        }
-
-        const sel = document.getElementById('qrFolderSelect');
-        if (sel) {
-          sel.innerHTML = folders.length
-            ? folders.map((f, idx) => `<option value="${idx}">${f.name} (${f.songIds.length})</option>`).join('')
-            : `<option value="">Crea primero una carpeta</option>`;
         }
       }
 
@@ -767,7 +769,7 @@
           folders.push({ name, songIds });
           activeFolder = folders.length - 1;
         }
-        try { localStorage.setItem('vdm_folders', JSON.stringify(folders)); } catch(e) {}
+        safeSet('vdm_folders', JSON.stringify(folders));
         renderFolders();
         renderSongs();
         closeModal('folderModal');
@@ -777,7 +779,7 @@
         if (!isDirector) return;
         if (!confirm('¿Eliminar esta carpeta?')) return;
         folders.splice(idx, 1);
-        try { localStorage.setItem('vdm_folders', JSON.stringify(folders)); } catch(e) {}
+        safeSet('vdm_folders', JSON.stringify(folders));
         activeFolder = 'ALL';
         renderFolders();
         renderSongs();
@@ -796,10 +798,18 @@
         activeSong = null;
       }
 
-      function changeFont(delta) {
-        const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font-size-lyrics')) || 18;
-        const next = Math.min(32, Math.max(13, cur + delta));
+      function getFontSize() {
+        return parseInt(safeGet('vdm_font_size', '') || getComputedStyle(document.documentElement).getPropertyValue('--font-size-lyrics')) || 18;
+      }
+
+      function applyFontSize(px) {
+        const next = Math.min(32, Math.max(13, px));
         document.documentElement.style.setProperty('--font-size-lyrics', next + 'px');
+        safeSet('vdm_font_size', String(next));
+      }
+
+      function changeFont(delta) {
+        applyFontSize(getFontSize() + delta);
       }
 
       function openNewSong() {
@@ -829,7 +839,7 @@
         if (isCreatingSong) {
           const newId = 'custom-' + Date.now();
           customSongs.unshift({ id: newId, title, text, isCustom: true });
-          try { localStorage.setItem('vdm_custom_songs', JSON.stringify(customSongs)); } catch(e) {}
+          safeSet('vdm_custom_songs', JSON.stringify(customSongs));
           rebuildSongsList();
           closeModal('editModal');
           openSong(newId);
@@ -840,11 +850,11 @@
             if (idx >= 0) {
               customSongs[idx].title = title;
               customSongs[idx].text = text;
-              try { localStorage.setItem('vdm_custom_songs', JSON.stringify(customSongs)); } catch(e) {}
+              safeSet('vdm_custom_songs', JSON.stringify(customSongs));
             }
           } else {
             edits[activeSong.id] = { title, text };
-            try { localStorage.setItem('vdm_edits', JSON.stringify(edits)); } catch(e) {}
+            safeSet('vdm_edits', JSON.stringify(edits));
           }
           activeSong.title = title;
           activeSong.text = text;
@@ -855,42 +865,14 @@
         }
       }
 
-      async function syncFromCloud() {
-        const url = document.getElementById('cloudUrl').value.trim() || (localStorage.getItem('vdm_cloud_url') || '');
-        const msg = document.getElementById('syncMsg');
-        if (!url) {
-          openModal('syncModal');
-          if (msg) msg.textContent = 'Pega la URL HTTPS de tu sync.json.';
-          return;
-        }
-        try { localStorage.setItem('vdm_cloud_url', url); } catch(e) {}
-        if (msg) msg.textContent = 'Sincronizando...';
-        try {
-          const res = await fetch(url + '?t=' + Date.now());
-          const data = await res.json();
-          if (data.folders) {
-            folders = data.folders;
-            localStorage.setItem('vdm_folders', JSON.stringify(folders));
-          }
-          if (data.edits) {
-            edits = Object.assign({}, edits, data.edits);
-            localStorage.setItem('vdm_edits', JSON.stringify(edits));
-          }
-          if (data.customSongs) {
-            customSongs = data.customSongs;
-            localStorage.setItem('vdm_custom_songs', JSON.stringify(customSongs));
-          }
-          rebuildSongsList();
-          if (msg) msg.textContent = '✅ Sincronizado y guardado en el móvil.';
-        } catch (e) {
-          if (msg) msg.textContent = '⚠️ Sin conexión. Usando copia guardada.';
-        }
-      }
-
-      function copySyncJson() {
-        const txt = JSON.stringify({ folders, edits, customSongs }, null, 2);
-        if (navigator.clipboard) navigator.clipboard.writeText(txt);
-        alert('JSON copiado al portapapeles (incluye carpetas, ediciones y canciones nuevas).');
+      function buildFullAppPayload() {
+        return {
+          type: 'VDM_FULL_APP',
+          folders: folders,
+          edits: edits,
+          customSongs: customSongs,
+          fontSize: getFontSize()
+        };
       }
 
       function renderQR(payload) {
@@ -898,38 +880,75 @@
         box.style.display = 'flex';
         box.innerHTML = '';
         if (typeof QRCode !== 'undefined') {
-          new QRCode(box, { text: payload, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
-        } else {
-          box.innerHTML = '<p style="font-size:12px; margin:0 0 6px;">Sin conexión para dibujar QR. Copia este código:</p><textarea rows="3" style="width:100%; background:#fff; color:#000;">' + payload + '</textarea>';
+          try {
+            new QRCode(box, { text: payload, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
+            return;
+          } catch (e) {
+            // Si el texto excede la capacidad de un solo QR, mostrar código copiable/pegable
+          }
         }
+        box.innerHTML = '<p style="font-size:12px; color:#000; margin:0 0 6px;">Copia o envía este código de transferencia al otro dispositivo:</p><textarea rows="4" readonly style="width:100%; background:#f1f5f9; color:#000; font-size:11px;">' + payload + '</textarea>';
       }
 
-      function showFolderQR() {
+      function showCurrentQrPart() {
+        const nav = document.getElementById('qrPartNav');
+        if (!qrParts.length) return;
+        if (qrParts.length > 1) {
+          nav.style.display = 'flex';
+          document.getElementById('qrPartLabel').textContent = 'Parte ' + (qrPartIndex + 1) + ' de ' + qrParts.length;
+        } else {
+          nav.style.display = 'none';
+        }
+        renderQR(qrParts[qrPartIndex]);
+      }
+
+      function showFullAppQR() {
         if (!isDirector) return;
-        const idx = document.getElementById('qrFolderSelect').value;
-        if (idx === '' || !folders[idx]) return alert('Elige una carpeta');
-        renderQR(JSON.stringify({ type: 'VDM_FOLDER', folder: folders[idx] }));
+        const fullStr = JSON.stringify(buildFullAppPayload());
+        // Si es compacto, va en un solo QR; si hay muchas canciones nuevas/editadas, se divide en partes numeradas
+        const chunkSize = 1100;
+        if (fullStr.length <= chunkSize) {
+          qrParts = [fullStr];
+        } else {
+          const batchId = String(Date.now()).slice(-6);
+          const total = Math.ceil(fullStr.length / chunkSize);
+          qrParts = [];
+          for (let i = 0; i < total; i++) {
+            qrParts.push(JSON.stringify({
+              type: 'VDM_FULL_CHUNK',
+              batch: batchId,
+              index: i + 1,
+              total: total,
+              data: fullStr.slice(i * chunkSize, (i + 1) * chunkSize)
+            }));
+          }
+        }
+        qrPartIndex = 0;
+        showCurrentQrPart();
       }
 
-      function shareSongQR() {
-        if (!isDirector || !activeSong) return;
-        openModal('syncModal');
-        renderQR(JSON.stringify({
-          type: 'VDM_EDIT',
-          id: activeSong.id,
-          title: activeSong.title,
-          text: activeSong.text,
-          isCustom: activeSong.isCustom
-        }));
+      function applyFullAppData(d) {
+        folders = Array.isArray(d.folders) ? d.folders : [];
+        edits = (d.edits && typeof d.edits === 'object') ? d.edits : {};
+        customSongs = Array.isArray(d.customSongs) ? d.customSongs : [];
+        safeSet('vdm_folders', JSON.stringify(folders));
+        safeSet('vdm_edits', JSON.stringify(edits));
+        safeSet('vdm_custom_songs', JSON.stringify(customSongs));
+        if (d.fontSize) {
+          applyFontSize(Number(d.fontSize));
+        }
+        activeFolder = 'ALL';
+        rebuildSongsList();
+        alert('Aplicación completa transferida (carpetas y canciones actualizadas; se conservó tu color).');
       }
 
       function startScanner() {
         if (typeof Html5Qrcode === 'undefined') {
-          return alert('El escáner de cámara requiere haber cargado la librería o usar el cuadro de texto inferior.');
+          return alert('En iPhone/iPad/Apple o sin conexión, abre la cámara o pega el código manualmente abajo.');
         }
         scanner = new Html5Qrcode('reader');
         scanner.start(
-          { facingMode: 'environment' },
+          { facingMode: { ideal: 'environment' } },
           { fps: 10, qrbox: { width: 220, height: 220 } },
           (text) => {
             stopScanner();
@@ -937,7 +956,7 @@
             closeModal('qrScanModal');
           },
           () => {}
-        ).catch(err => alert('Error de cámara: ' + err));
+        ).catch(err => alert('No se pudo abrir la cámara (' + err + '). Puedes pegar el código abajo.'));
       }
 
       function stopScanner() {
@@ -950,11 +969,27 @@
       function applyQR(raw) {
         try {
           const d = JSON.parse(raw.trim());
-          if (d.type === 'VDM_FOLDER' && d.folder) {
+          if (d.type === 'VDM_FULL_APP') {
+            applyFullAppData(d);
+          } else if (d.type === 'VDM_FULL_CHUNK' && d.batch && d.total && d.index) {
+            if (!pendingParts[d.batch]) pendingParts[d.batch] = { total: d.total, parts: {} };
+            pendingParts[d.batch].parts[d.index] = d.data;
+            const collected = Object.keys(pendingParts[d.batch].parts).length;
+            if (collected < d.total) {
+              alert('Parte ' + d.index + ' de ' + d.total + ' recibida. Escanea las partes restantes.');
+            } else {
+              let joined = '';
+              for (let i = 1; i <= d.total; i++) {
+                joined += pendingParts[d.batch].parts[i] || '';
+              }
+              delete pendingParts[d.batch];
+              applyFullAppData(JSON.parse(joined));
+            }
+          } else if (d.type === 'VDM_FOLDER' && d.folder) {
             const i = folders.findIndex(x => x.name === d.folder.name);
             if (i >= 0) folders[i] = d.folder;
             else folders.push(d.folder);
-            localStorage.setItem('vdm_folders', JSON.stringify(folders));
+            safeSet('vdm_folders', JSON.stringify(folders));
             renderFolders();
             alert('Carpeta "' + d.folder.name + '" añadida.');
           } else if (d.type === 'VDM_EDIT' && d.id) {
@@ -963,10 +998,10 @@
               const obj = { id: d.id, title: d.title, text: d.text || d.lyrics || '', isCustom: true };
               if (idx >= 0) customSongs[idx] = obj;
               else customSongs.unshift(obj);
-              localStorage.setItem('vdm_custom_songs', JSON.stringify(customSongs));
+              safeSet('vdm_custom_songs', JSON.stringify(customSongs));
             } else {
               edits[d.id] = { title: d.title, text: d.text || d.lyrics || '' };
-              localStorage.setItem('vdm_edits', JSON.stringify(edits));
+              safeSet('vdm_edits', JSON.stringify(edits));
             }
             rebuildSongsList();
             alert('Canción "' + d.title + '" actualizada.');
@@ -979,9 +1014,6 @@
       }
 
       function openModal(id) {
-        if (id === 'syncModal') {
-          try { document.getElementById('cloudUrl').value = localStorage.getItem('vdm_cloud_url') || ''; } catch(e) {}
-        }
         document.getElementById(id).classList.add('open');
       }
 
@@ -1012,21 +1044,19 @@
         if (!isDirector) return;
         const np = document.getElementById('newPinInput').value.trim();
         if (np.length < 4) return alert('El PIN debe tener al menos 4 dígitos.');
-        try { localStorage.setItem('vdm_director_pin', np); } catch(e) {}
+        safeSet('vdm_director_pin', np);
         document.getElementById('newPinInput').value = '';
         alert('PIN de Director actualizado.');
       };
 
       // Navegación y acciones principales
-      document.getElementById('btnOpenSync').onclick = () => openModal('syncModal');
       document.getElementById('btnOpenColor').onclick = () => openModal('colorModal');
       document.getElementById('searchInput').oninput = renderSongs;
 
       document.getElementById('navAll').onclick = () => selectFolder('ALL');
       document.getElementById('navNewSong').onclick = openNewSong;
       document.getElementById('navNewFolder').onclick = openCreateFolder;
-      document.getElementById('navScanQR').onclick = () => openModal('qrScanModal');
-      document.getElementById('navCloud').onclick = syncFromCloud;
+      document.getElementById('navQR').onclick = () => openModal('syncModal');
 
       document.getElementById('foldersBar').onclick = (e) => {
         const chip = e.target.closest('.chip');
@@ -1044,16 +1074,26 @@
       document.getElementById('btnFontDown').onclick = () => changeFont(-2);
       document.getElementById('btnFontUp').onclick = () => changeFont(2);
       document.getElementById('btnEditSong').onclick = openEditSong;
-      document.getElementById('btnSongQR').onclick = shareSongQR;
+      document.getElementById('btnSongQR').onclick = () => {
+        openModal('syncModal');
+        showFullAppQR();
+      };
 
       document.getElementById('customColor').onchange = (e) => setAccent(e.target.value);
       document.getElementById('btnModeDark').onclick = () => setMode('dark');
       document.getElementById('btnModeLight').onclick = () => setMode('light');
 
-      document.getElementById('btnCloudSync').onclick = syncFromCloud;
-      document.getElementById('btnCopyJson').onclick = copySyncJson;
-      document.getElementById('btnShowQR').onclick = showFolderQR;
-      document.getElementById('btnOpenScanFromSync').onclick = () => openModal('qrScanModal');
+      document.getElementById('btnShowQR').onclick = showFullAppQR;
+      document.getElementById('btnPrevQrPart').onclick = () => {
+        if (qrPartIndex > 0) { qrPartIndex--; showCurrentQrPart(); }
+      };
+      document.getElementById('btnNextQrPart').onclick = () => {
+        if (qrPartIndex < qrParts.length - 1) { qrPartIndex++; showCurrentQrPart(); }
+      };
+      document.getElementById('btnOpenScanFromSync').onclick = () => {
+        closeModal('syncModal');
+        openModal('qrScanModal');
+      };
 
       document.getElementById('btnCloseScan').onclick = () => { stopScanner(); closeModal('qrScanModal'); };
       document.getElementById('btnStartCam').onclick = startScanner;
@@ -1092,6 +1132,8 @@
         return false;
       };
 
+      const savedFont = parseInt(safeGet('vdm_font_size', ''), 10);
+      if (savedFont) applyFontSize(savedFont);
       initTheme();
       rebuildSongsList();
     })();
