@@ -373,9 +373,9 @@
 
       <div id="directorPinBox">
         <label style="font-size:0.82rem; color:var(--text-muted); display:block; margin-bottom:6px;">
-          Introduce el PIN de Director (por defecto: <strong>1234</strong>)
+          Introduce el PIN de Director
         </label>
-        <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN (ej. 1234)" />
+        <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN de Director" />
         <button type="button" class="btn accent" style="width:100%; padding:11px;" id="btnCheckPin">Entrar como Director</button>
         <div id="pinError" style="color:#f87171; font-size:0.82rem; margin-top:6px;"></div>
       </div>
@@ -542,7 +542,7 @@
   <script>
     (function() {
       const COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
-      const DEFAULT_PIN = '1234';
+      const DEFAULT_PIN = '2208';
 
       let isDirector = false;
       let songs = [];
