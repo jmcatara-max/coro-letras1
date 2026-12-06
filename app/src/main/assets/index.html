@@ -1,58 +1,54 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Voces de Magdala - Cancionero</title>
+  <title>Voces de Magdala</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --primary: #10b981;
-      --primary-soft: rgba(16, 185, 129, 0.14);
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --surface-2: #eef2f6;
-      --text: #111827;
-      --text-muted: #6b7280;
-      --border: #e5e7eb;
-      --shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-      --radius: 16px;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --navy-bg: #071326;
+      --navy-surface: #0d1f3c;
+      --navy-surface-2: #142d54;
+      --navy-border: #1e3a66;
+      --text: #f1f5f9;
+      --text-muted: #93a9c9;
       --font-size-lyrics: 18px;
     }
 
-    [data-theme="dark"] {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #334155;
-      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    [data-theme="light"] {
+      --navy-bg: #e8eef7;
+      --navy-surface: #f8fafc;
+      --navy-surface-2: #e2e8f0;
+      --navy-border: #cbd5e1;
+      --text: #0b192c;
+      --text-muted: #475569;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background: var(--navy-bg);
       color: var(--text);
-      transition: background 0.25s, color 0.25s;
       padding-bottom: 84px;
+      transition: background 0.2s, color 0.2s;
     }
 
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
+      background: var(--navy-surface);
+      border-bottom: 1px solid var(--navy-border);
+      padding: 13px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      box-shadow: var(--shadow);
+      gap: 8px;
     }
 
     .brand {
@@ -60,127 +56,124 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
     }
 
-    .brand-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 0 4px var(--primary-soft);
+    .brand-pill {
+      width: 10px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--accent);
     }
 
-    .icon-btn {
-      background: var(--surface-2);
+    .btn {
+      background: var(--navy-surface-2);
       color: var(--text);
-      border: none;
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 0.88rem;
+      border: 1px solid var(--navy-border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }
-    .icon-btn.primary {
-      background: var(--primary);
-      color: #ffffff;
+    .btn.accent {
+      background: var(--accent);
+      color: #041020;
+      border-color: var(--accent);
     }
 
-    .container {
+    .wrap {
       max-width: 820px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px 16px;
     }
 
-    .search-box {
+    .search {
       width: 100%;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--navy-border);
+      background: var(--navy-surface);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.98rem;
       outline: none;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    .search-box:focus { border-color: var(--primary); }
+    .search:focus { border-color: var(--accent); }
 
-    .folder-bar {
+    .folders {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 8px;
+      padding-bottom: 6px;
       margin-bottom: 10px;
-      align-items: center;
     }
-    .folder-chip {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+    .chip {
+      background: var(--navy-surface);
       color: var(--text);
-      font-size: 0.88rem;
+      border: 1px solid var(--navy-border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
     }
-    .folder-chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
+    .chip.active {
+      background: var(--accent);
+      color: #041020;
+      border-color: var(--accent);
     }
 
-    .folder-actions {
+    .folder-bar-sub {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
-      min-height: 28px;
-      font-size: 0.85rem;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
       color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .song-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 10px;
+    .song-item {
+      background: var(--navy-surface);
+      border: 1px solid var(--navy-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: var(--shadow);
       cursor: pointer;
     }
-    .song-title { font-weight: 700; font-size: 1rem; margin-bottom: 3px; }
-    .song-meta { font-size: 0.82rem; color: var(--text-muted); }
-    .badge {
-      background: var(--primary-soft);
-      color: var(--primary);
-      padding: 4px 10px;
+    .song-title { font-weight: 700; font-size: 0.98rem; }
+    .song-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
     }
 
-    #songView {
+    #songDetail {
       display: none;
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: var(--navy-bg);
       z-index: 40;
       overflow-y: auto;
       padding: 16px 16px 90px;
     }
-    .lyrics-container {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-top: 14px;
+    .lyrics-box {
+      background: var(--navy-surface);
+      border: 1px solid var(--navy-border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 12px;
       font-family: "Courier New", Courier, monospace;
       font-size: var(--font-size-lyrics);
       line-height: 1.55;
@@ -192,625 +185,307 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(2, 8, 20, 0.72);
       z-index: 60;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .modal.open { display: flex; }
-    .modal-card {
-      background: var(--surface);
+    .modal-box {
+      background: var(--navy-surface);
+      border: 1px solid var(--navy-border);
       color: var(--text);
       width: 100%;
       max-width: 460px;
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      border-radius: 16px;
+      padding: 18px;
       max-height: 90vh;
       overflow-y: auto;
     }
-    .modal-header {
+    .modal-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .modal-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
+    .modal-top h3 { margin: 0; font-size: 1.08rem; }
 
-    .color-grid {
+    .box {
+      background: var(--navy-surface-2);
+      border: 1px solid var(--navy-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .box h4 { margin: 0 0 6px; font-size: 0.92rem; }
+    .box p { margin: 0 0 10px; font-size: 0.82rem; color: var(--text-muted); }
+
+    .colors {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin: 10px 0 16px;
+      margin: 8px 0 12px;
     }
-    .color-swatch {
-      width: 36px;
-      height: 36px;
+    .swatch {
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: 3px solid transparent;
       cursor: pointer;
     }
-    .color-swatch.selected {
-      border-color: var(--text);
-      transform: scale(1.08);
-    }
-
-    .section-box {
-      background: var(--surface-2);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-    .section-box h4 { margin: 0 0 8px; font-size: 0.95rem; }
-    .section-box p { margin: 0 0 10px; font-size: 0.84rem; color: var(--text-muted); }
+    .swatch.active { border-color: var(--text); transform: scale(1.08); }
 
     input[type="text"], textarea, select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border: 1px solid var(--navy-border);
+      background: var(--navy-bg);
       color: var(--text);
-      font-size: 0.92rem;
-      margin-bottom: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 9px;
     }
 
-    #qrOutput {
-      display: flex;
+    #qrBox {
+      display: none;
       justify-content: center;
-      padding: 16px;
       background: #ffffff;
+      padding: 14px;
       border-radius: 12px;
-      margin: 12px 0;
-    }
-
-    #reader {
-      width: 100%;
-      border-radius: 12px;
-      overflow: hidden;
       margin-top: 10px;
     }
+    #reader { width: 100%; margin-top: 10px; border-radius: 10px; overflow: hidden; }
 
-    nav.bottom-bar {
+    .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
+      background: var(--navy-surface);
+      border-top: 1px solid var(--navy-border);
       display: flex;
       justify-content: space-around;
-      padding: 10px 8px;
+      padding: 10px 6px;
       z-index: 30;
     }
-    .nav-item {
+    .nav-btn {
       background: none;
       border: none;
       color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
       cursor: pointer;
     }
-    .nav-item.active { color: var(--primary); }
+    .nav-btn.active { color: var(--accent); }
   </style>
 </head>
 <body>
 
   <header>
     <div class="brand">
-      <span class="brand-dot"></span>
+      <span class="brand-pill"></span>
       <span>Voces de Magdala</span>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button class="icon-btn" onclick="openModal('syncModal')">Sincronizar</button>
-      <button class="icon-btn" onclick="openModal('themeModal')">Diseño</button>
+    <div style="display:flex; gap:6px;">
+      <button class="btn" onclick="openModal('syncModal')">Sincronizar</button>
+      <button class="btn accent" onclick="openModal('colorModal')">Color</button>
     </div>
   </header>
 
-  <div class="container">
-    <input type="text" id="searchInput" class="search-box" placeholder="Buscar entre las canciones..." oninput="renderSongs()" />
-
-    <div class="folder-bar" id="folderBar"></div>
-    <div class="folder-actions" id="folderActions"></div>
-    <div id="songsList"></div>
+  <div class="wrap">
+    <input type="text" id="searchInput" class="search" placeholder="Buscar canción..." oninput="renderSongs()" />
+    <div class="folders" id="foldersBar"></div>
+    <div class="folder-bar-sub" id="folderSubBar"></div>
+    <div id="songsContainer"></div>
   </div>
 
-  <nav class="bottom-bar">
-    <button class="nav-item active" onclick="selectFolder('ALL')">Todas</button>
-    <button class="nav-item" onclick="openCreateFolder()">+ Carpeta</button>
-    <button class="nav-item" onclick="openModal('qrScanModal')">Escanear QR</button>
-    <button class="nav-item" onclick="syncFromCloud()">Datos Móviles</button>
-  </nav>
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="selectFolder('ALL')">Canciones</button>
+    <button class="nav-btn" onclick="openCreateFolder()">+ Carpeta</button>
+    <button class="nav-btn" onclick="openModal('qrScanModal')">QR Tablet</button>
+    <button class="nav-btn" onclick="syncFromCloud()">Datos Móviles</button>
+  </div>
 
-  <!-- Vista de canción -->
-  <div id="songView">
-    <div style="max-width:820px; margin:0 auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <button class="icon-btn" onclick="closeSong()">← Volver</button>
+  <!-- Detalle de canción -->
+  <div id="songDetail">
+    <div class="wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button class="btn" onclick="closeSong()">← Volver</button>
         <div style="display:flex; gap:6px;">
-          <button class="icon-btn" onclick="changeFontSize(-2)">A-</button>
-          <button class="icon-btn" onclick="changeFontSize(2)">A+</button>
-          <button class="icon-btn" onclick="openEditSong()">Editar letra</button>
-          <button class="icon-btn primary" onclick="shareSingleSongQR()">QR Canción</button>
+          <button class="btn" onclick="changeFont(-2)">A-</button>
+          <button class="btn" onclick="changeFont(2)">A+</button>
+          <button class="btn" onclick="openEditSong()">Editar</button>
+          <button class="btn accent" onclick="shareSongQR()">QR</button>
         </div>
       </div>
-      <h2 id="detailTitle" style="margin:16px 0 4px;"></h2>
-      <div id="detailMeta" class="song-meta"></div>
-      <div id="detailLyrics" class="lyrics-container"></div>
+      <h2 id="detailTitle" style="margin:14px 0 4px;"></h2>
+      <div id="detailMeta" class="song-sub"></div>
+      <div id="detailLyrics" class="lyrics-box"></div>
     </div>
   </div>
 
-  <!-- MODAL 1: Diseño -->
-  <div class="modal" id="themeModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title">Apariencia de la App</h3>
-        <button class="icon-btn" onclick="closeModal('themeModal')">✕</button>
+  <!-- Modal Color y Modo -->
+  <div class="modal" id="colorModal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Color y Apariencia</h3>
+        <button class="btn" onclick="closeModal('colorModal')">✕</button>
       </div>
-      <div class="section-box">
-        <h4>Modo de pantalla</h4>
-        <div style="display:flex; gap:10px;">
-          <button class="icon-btn" style="flex:1; justify-content:center;" onclick="setThemeMode('light')">☀️ Modo Claro</button>
-          <button class="icon-btn" style="flex:1; justify-content:center;" onclick="setThemeMode('dark')">🌙 Modo Oscuro</button>
-        </div>
-      </div>
-      <div class="section-box">
+      <div class="box">
         <h4>Color principal</h4>
-        <div class="color-grid" id="colorGrid"></div>
-        <label style="font-size:0.84rem; color:var(--text-muted);">Color personalizado:</label>
-        <input type="color" id="customColorPicker" style="width:100%; height:40px; border:none; margin-top:6px; cursor:pointer;" onchange="setPrimaryColor(this.value)" />
+        <div class="colors" id="colorSwatches"></div>
+        <input type="color" id="customColor" style="width:100%; height:38px; border:none; background:none; cursor:pointer;" onchange="setAccent(this.value)" />
+      </div>
+      <div class="box">
+        <h4>Fondo</h4>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="flex:1;" onclick="setMode('dark')">Azul Marino (Oscuro)</button>
+          <button class="btn" style="flex:1;" onclick="setMode('light')">Claro</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: Sincronización (Datos Móviles + QR) -->
+  <!-- Modal Sincronización (Datos Móviles + QR) -->
   <div class="modal" id="syncModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title">Sincronización</h3>
-        <button class="icon-btn" onclick="closeModal('syncModal')">✕</button>
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Sincronización</h3>
+        <button class="btn" onclick="closeModal('syncModal')">✕</button>
       </div>
-      <div class="section-box">
-        <h4>1. Por Datos Móviles / Internet (Móviles)</h4>
-        <p>Descarga carpetas y ediciones desde tu JSON remoto y los guarda en local para usar sin cobertura en la iglesia.</p>
-        <input type="text" id="cloudUrlInput" placeholder="https://raw.githubusercontent.com/usuario/repo/main/sync.json" />
+      <div class="box">
+        <h4>1. Datos móviles / Internet (Móviles)</h4>
+        <p>Descarga carpetas y cambios desde tu enlace JSON y los guarda en el móvil para no depender de cobertura en la iglesia.</p>
+        <input type="text" id="cloudUrl" placeholder="https://raw.githubusercontent.com/usuario/repo/main/sync.json" />
         <div style="display:flex; gap:8px;">
-          <button class="icon-btn primary" style="flex:1; justify-content:center;" onclick="syncFromCloud()">Actualizar ahora</button>
-          <button class="icon-btn" onclick="exportSyncJson()">Exportar JSON</button>
+          <button class="btn accent" style="flex:1;" onclick="syncFromCloud()">Sincronizar</button>
+          <button class="btn" onclick="copySyncJson()">Copiar JSON</button>
         </div>
-        <div id="syncStatus" style="font-size:0.8rem; margin-top:8px; color:var(--primary);"></div>
+        <div id="syncMsg" style="font-size:0.8rem; margin-top:8px; color:var(--accent);"></div>
       </div>
-      <div class="section-box">
-        <h4>2. Por Código QR (Tablets sin datos)</h4>
-        <p>Muestra el QR de la carpeta elegida para escanearlo desde las tablets.</p>
+      <div class="box">
+        <h4>2. Código QR (Tablets sin datos)</h4>
+        <p>Genera el QR de la carpeta y escanéalo desde la tablet.</p>
         <select id="qrFolderSelect"></select>
         <div style="display:flex; gap:8px;">
-          <button class="icon-btn primary" style="flex:1; justify-content:center;" onclick="generateFolderQR()">Mostrar QR</button>
-          <button class="icon-btn" style="flex:1; justify-content:center;" onclick="openModal('qrScanModal')">Escanear QR</button>
+          <button class="btn accent" style="flex:1;" onclick="showFolderQR()">Ver QR</button>
+          <button class="btn" style="flex:1;" onclick="openModal('qrScanModal')">Escanear QR</button>
         </div>
-        <div id="qrOutput" style="display:none;"></div>
+        <div id="qrBox"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: Escanear QR -->
+  <!-- Modal Escanear QR -->
   <div class="modal" id="qrScanModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title">Escanear Código QR</h3>
-        <button class="icon-btn" onclick="stopQRScanner(); closeModal('qrScanModal')">✕</button>
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Escanear QR en Tablet</h3>
+        <button class="btn" onclick="stopScanner(); closeModal('qrScanModal')">✕</button>
       </div>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">Enfoca con la cámara de la tablet al código QR.</p>
-      <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="startQRScanner()">Activar Cámara</button>
+      <button class="btn accent" style="width:100%;" onclick="startScanner()">Abrir cámara</button>
       <div id="reader"></div>
     </div>
   </div>
 
-  <!-- MODAL 4: Crear o editar canciones de una carpeta -->
+  <!-- Modal Crear / Añadir o quitar canciones en carpeta -->
   <div class="modal" id="folderModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title" id="folderModalTitle">Nueva Carpeta</h3>
-        <button class="icon-btn" onclick="closeModal('folderModal')">✕</button>
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3 id="folderModalTitle">Carpeta</h3>
+        <button class="btn" onclick="closeModal('folderModal')">✕</button>
       </div>
-      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta (ej: Misa Domingo)" />
-      <input type="text" id="folderFilterInput" placeholder="Filtrar canciones para añadir o quitar..." oninput="renderFolderChecklist()" />
-      <div id="folderSongChecklist" style="max-height:260px; overflow-y:auto; margin:10px 0 14px;"></div>
-      <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="saveFolderChanges()">Guardar Carpeta</button>
+      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta" />
+      <input type="text" id="folderSearchInput" placeholder="Buscar canción para añadir o quitar..." oninput="renderChecklist()" />
+      <div id="checklistBox" style="max-height:250px; overflow-y:auto; margin-bottom:12px;"></div>
+      <button class="btn accent" style="width:100%;" onclick="saveFolder()">Guardar carpeta</button>
     </div>
   </div>
 
-  <!-- MODAL 5: Editar letra -->
-  <div class="modal" id="editSongModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title">Editar Canción</h3>
-        <button class="icon-btn" onclick="closeModal('editSongModal')">✕</button>
+  <!-- Modal Editar canción -->
+  <div class="modal" id="editModal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Editar canción</h3>
+        <button class="btn" onclick="closeModal('editModal')">✕</button>
       </div>
-      <input type="text" id="editTitleInput" />
-      <textarea id="editLyricsInput" rows="12" style="font-family:monospace;"></textarea>
-      <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="saveSongEdit()">Guardar Cambios</button>
+      <input type="text" id="editTitle" />
+      <textarea id="editLyrics" rows="12" style="font-family:monospace;"></textarea>
+      <button class="btn accent" style="width:100%;" onclick="saveEdit()">Guardar</button>
     </div>
   </div>
 
   <script>
-    const PRESET_COLORS = ['#10b981', '#2563eb', '#8b5cf6', '#e11d48', '#d97706', '#0d9488'];
-    let allSongs = [];
-    let customEdits = JSON.parse(localStorage.getItem('vdm_edits') || '{}');
+    const COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
+    let songs = [];
+    let edits = JSON.parse(localStorage.getItem('vdm_edits') || '{}');
     let folders = JSON.parse(localStorage.getItem('vdm_folders') || '[]');
     let activeFolder = 'ALL';
-    let editingFolderIndex = null;
-    let selectedFolderSongIds = new Set();
-    let currentSong = null;
-    let html5QrCode = null;
+    let editingFolderIdx = null;
+    let folderSet = new Set();
+    let activeSong = null;
+    let scanner = null;
+    let loadErrorMsg = '';
 
-    function initAppearance() {
-      const savedTheme = localStorage.getItem('vdm_theme') || 'light';
-      const savedColor = localStorage.getItem('vdm_color') || '#10b981';
-      setThemeMode(savedTheme);
-      setPrimaryColor(savedColor);
-      document.getElementById('colorGrid').innerHTML = PRESET_COLORS.map(c =>
-        `<div class="color-swatch ${c === savedColor ? 'selected' : ''}" style="background:${c}" onclick="setPrimaryColor('${c}')"></div>`
+    function initTheme() {
+      const mode = localStorage.getItem('vdm_mode') || 'dark';
+      const color = localStorage.getItem('vdm_accent') || '#38bdf8';
+      setMode(mode);
+      setAccent(color);
+      document.getElementById('colorSwatches').innerHTML = COLORS.map(c =>
+        `<div class="swatch ${c === color ? 'active' : ''}" style="background:${c}" onclick="setAccent('${c}')"></div>`
       ).join('');
     }
 
-    function setThemeMode(mode) {
+    function setMode(mode) {
       document.documentElement.setAttribute('data-theme', mode);
-      localStorage.setItem('vdm_theme', mode);
+      localStorage.setItem('vdm_mode', mode);
     }
 
-    function setPrimaryColor(hex) {
-      document.documentElement.style.setProperty('--primary', hex);
-      document.documentElement.style.setProperty('--primary-soft', hex + '24');
-      localStorage.setItem('vdm_color', hex);
-      document.getElementById('customColorPicker').value = hex;
-      document.querySelectorAll('.color-swatch').forEach(el => {
-        el.classList.toggle('selected', el.style.backgroundColor === hex);
+    function setAccent(hex) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hex + '28');
+      localStorage.setItem('vdm_accent', hex);
+      document.getElementById('customColor').value = hex;
+      document.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.style.backgroundColor === hex);
       });
     }
 
-    // Carga siempre songs.json de assets y conserva la caché local
+    function extractRawSongs(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (raw && Array.isArray(raw.songs)) return raw.songs;
+      if (raw && Array.isArray(raw.canciones)) return raw.canciones;
+      if (raw && typeof raw === 'object') {
+        return Object.entries(raw).map(([key, val]) => {
+          if (typeof val === 'string') return { id: key, title: key, lyrics: val };
+          return { id: val.id ?? key, ...val };
+        });
+      }
+      return [];
+    }
+
     async function loadSongs() {
-      let baseSongs = [];
+      loadErrorMsg = '';
+      let rawSongs = [];
       try {
         const res = await fetch('songs.json');
-        const raw = await res.json();
-        baseSongs = Array.isArray(raw) ? raw : (raw.songs || []);
-        localStorage.setItem('vdm_base_songs', JSON.stringify(baseSongs));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        const parsed = JSON.parse(text);
+        rawSongs = extractRawSongs(parsed);
+        localStorage.setItem('vdm_raw_songs', JSON.stringify(rawSongs));
       } catch (e) {
-        baseSongs = JSON.parse(localStorage.getItem('vdm_base_songs') || '[]');
-      }
-
-      allSongs = baseSongs.map((s, idx) => {
-        const id = String(s.id ?? (idx + 1));
-        const edited = customEdits[id];
-        return {
-          id,
-          title: edited?.title || s.title || s.titulo || s.nombre || `Canción ${idx + 1}`,
-          category: s.category || s.categoria || s.tipo || '',
-          lyrics: edited?.lyrics || s.lyrics || s.letra || s.content || s.texto || ''
-        };
-      });
-
-      renderFolders();
-      renderSongs();
-    }
-
-    function renderFolders() {
-      const bar = document.getElementById('folderBar');
-      let html = `<button class="folder-chip ${activeFolder === 'ALL' ? 'active' : ''}" onclick="selectFolder('ALL')">Todas (${allSongs.length})</button>`;
-      folders.forEach((f, i) => {
-        html += `<button class="folder-chip ${activeFolder === i ? 'active' : ''}" onclick="selectFolder(${i})">📁 ${f.name} (${f.songIds.length})</button>`;
-      });
-      bar.innerHTML = html;
-
-      const actions = document.getElementById('folderActions');
-      if (activeFolder !== 'ALL' && folders[activeFolder]) {
-        const f = folders[activeFolder];
-        actions.innerHTML = `
-          <span>Carpeta: <strong>${f.name}</strong></span>
-          <div style="display:flex; gap:6px;">
-            <button class="icon-btn" onclick="openEditFolder(${activeFolder})">+/- Canciones</button>
-            <button class="icon-btn" onclick="deleteFolder(${activeFolder})">Borrar</button>
-          </div>
-        `;
-      } else {
-        actions.innerHTML = `<span>${allSongs.length} canciones en el cancionero</span>`;
-      }
-
-      const select = document.getElementById('qrFolderSelect');
-      select.innerHTML = folders.length
-        ? folders.map((f, i) => `<option value="${i}">${f.name} (${f.songIds.length} canciones)</option>`).join('')
-        : `<option value="">Crea primero una carpeta</option>`;
-    }
-
-    function selectFolder(idx) {
-      activeFolder = idx;
-      renderFolders();
-      renderSongs();
-    }
-
-    function renderSongs() {
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      let list = allSongs;
-
-      if (activeFolder !== 'ALL' && folders[activeFolder]) {
-        const ids = folders[activeFolder].songIds;
-        list = ids.map(id => allSongs.find(s => s.id === id)).filter(Boolean);
-      }
-
-      if (q) {
-        list = list.filter(s => s.title.toLowerCase().includes(q) || s.lyrics.toLowerCase().includes(q));
-      }
-
-      const container = document.getElementById('songsList');
-      container.innerHTML = list.map(s => `
-        <div class="song-card" onclick="openSong('${s.id}')">
-          <div>
-            <div class="song-title">${s.title}</div>
-            <div class="song-meta">${s.category || 'Cancionero'}</div>
-          </div>
-          ${customEdits[s.id] ? '<span class="badge">Editada</span>' : ''}
-        </div>
-      `).join('');
-    }
-
-    // Añadir y quitar canciones en carpetas
-    function openCreateFolder() {
-      editingFolderIndex = null;
-      selectedFolderSongIds = new Set();
-      document.getElementById('folderModalTitle').textContent = 'Nueva Carpeta';
-      document.getElementById('folderNameInput').value = '';
-      document.getElementById('folderFilterInput').value = '';
-      renderFolderChecklist();
-      openModal('folderModal');
-    }
-
-    function openEditFolder(index) {
-      editingFolderIndex = index;
-      const folder = folders[index];
-      selectedFolderSongIds = new Set(folder.songIds);
-      document.getElementById('folderModalTitle').textContent = 'Añadir / Quitar Canciones';
-      document.getElementById('folderNameInput').value = folder.name;
-      document.getElementById('folderFilterInput').value = '';
-      renderFolderChecklist();
-      openModal('folderModal');
-    }
-
-    function renderFolderChecklist() {
-      const filter = document.getElementById('folderFilterInput').value.toLowerCase().trim();
-      const box = document.getElementById('folderSongChecklist');
-      const filtered = allSongs.filter(s => !filter || s.title.toLowerCase().includes(filter));
-
-      box.innerHTML = filtered.map(s => {
-        const checked = selectedFolderSongIds.has(s.id) ? 'checked' : '';
-        return `
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 4px; border-bottom:1px solid var(--border); cursor:pointer;">
-            <span style="display:flex; align-items:center; gap:8px;">
-              <input type="checkbox" ${checked} onchange="toggleFolderSong('${s.id}', this.checked)" style="width:auto; margin:0;" />
-              <span>${s.title}</span>
-            </span>
-            <span style="font-size:0.75rem; color:var(--text-muted);">${checked ? 'En carpeta' : ''}</span>
-          </label>
-        `;
-      }).join('');
-    }
-
-    function toggleFolderSong(id, isChecked) {
-      if (isChecked) selectedFolderSongIds.add(id);
-      else selectedFolderSongIds.delete(id);
-      renderFolderChecklist();
-    }
-
-    function saveFolderChanges() {
-      const name = document.getElementById('folderNameInput').value.trim();
-      if (!name) return alert('Escribe un nombre para la carpeta');
-      const songIds = Array.from(selectedFolderSongIds);
-
-      if (editingFolderIndex !== null) {
-        folders[editingFolderIndex] = { name, songIds };
-        activeFolder = editingFolderIndex;
-      } else {
-        folders.push({ name, songIds });
-        activeFolder = folders.length - 1;
-      }
-
-      localStorage.setItem('vdm_folders', JSON.stringify(folders));
-      renderFolders();
-      renderSongs();
-      closeModal('folderModal');
-    }
-
-    function deleteFolder(index) {
-      if (!confirm('¿Borrar esta carpeta?')) return;
-      folders.splice(index, 1);
-      localStorage.setItem('vdm_folders', JSON.stringify(folders));
-      activeFolder = 'ALL';
-      renderFolders();
-      renderSongs();
-    }
-
-    // Vista y edición de canción
-    function openSong(id) {
-      currentSong = allSongs.find(s => s.id === id);
-      if (!currentSong) return;
-      document.getElementById('detailTitle').textContent = currentSong.title;
-      document.getElementById('detailMeta').textContent = currentSong.category;
-      document.getElementById('detailLyrics').textContent = currentSong.lyrics;
-      document.getElementById('songView').style.display = 'block';
-    }
-
-    function closeSong() {
-      document.getElementById('songView').style.display = 'none';
-      currentSong = null;
-    }
-
-    function changeFontSize(delta) {
-      const current = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font-size-lyrics')) || 18;
-      const next = Math.min(30, Math.max(13, current + delta));
-      document.documentElement.style.setProperty('--font-size-lyrics', next + 'px');
-    }
-
-    function openEditSong() {
-      if (!currentSong) return;
-      document.getElementById('editTitleInput').value = currentSong.title;
-      document.getElementById('editLyricsInput').value = currentSong.lyrics;
-      openModal('editSongModal');
-    }
-
-    function saveSongEdit() {
-      if (!currentSong) return;
-      const newTitle = document.getElementById('editTitleInput').value.trim();
-      const newLyrics = document.getElementById('editLyricsInput').value;
-      customEdits[currentSong.id] = { title: newTitle, lyrics: newLyrics };
-      localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
-      currentSong.title = newTitle;
-      currentSong.lyrics = newLyrics;
-      document.getElementById('detailTitle').textContent = newTitle;
-      document.getElementById('detailLyrics').textContent = newLyrics;
-      renderSongs();
-      closeModal('editSongModal');
-    }
-
-    // Datos móviles / Internet
-    async function syncFromCloud() {
-      const savedUrl = document.getElementById('cloudUrlInput').value.trim() || localStorage.getItem('vdm_cloud_url');
-      const status = document.getElementById('syncStatus');
-      if (!savedUrl) {
-        openModal('syncModal');
-        if (status) status.textContent = 'Pega el enlace HTTPS del JSON de sincronización.';
-        return;
-      }
-      localStorage.setItem('vdm_cloud_url', savedUrl);
-      if (status) status.textContent = 'Sincronizando...';
-
-      try {
-        const response = await fetch(savedUrl + '?t=' + Date.now());
-        const data = await response.json();
-        if (data.folders) {
-          folders = data.folders;
-          localStorage.setItem('vdm_folders', JSON.stringify(folders));
+        const cached = localStorage.getItem('vdm_raw_songs');
+        if (cached) {
+          rawSongs = JSON.parse(cached);
+        } else {
+          loadErrorMsg = 'No se pudo leer assets/songs.json (' + e.message + ')';
         }
-        if (data.edits) {
-          customEdits = { ...customEdits, ...data.edits };
-          localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
-        }
-        await loadSongs();
-        if (status) status.textContent = '✅ Sincronizado y guardado en local.';
-      } catch (err) {
-        if (status) status.textContent = '⚠️ Sin conexión. Usando copia local.';
       }
-    }
 
-    function exportSyncJson() {
-      const payload = JSON.stringify({ folders, edits: customEdits }, null, 2);
-      navigator.clipboard?.writeText(payload);
-      alert('JSON copiado al portapapeles.');
-    }
-
-    // QR para tablets
-    function generateFolderQR() {
-      const idx = document.getElementById('qrFolderSelect').value;
-      if (idx === '' || !folders[idx]) return alert('Selecciona una carpeta');
-      renderQRBox(JSON.stringify({ type: 'VDM_FOLDER', folder: folders[idx] }));
-    }
-
-    function shareSingleSongQR() {
-      if (!currentSong) return;
-      openModal('syncModal');
-      renderQRBox(JSON.stringify({
-        type: 'VDM_EDIT',
-        id: currentSong.id,
-        title: currentSong.title,
-        lyrics: currentSong.lyrics
-      }));
-    }
-
-    function renderQRBox(textData) {
-      const box = document.getElementById('qrOutput');
-      box.style.display = 'flex';
-      box.innerHTML = '';
-      new QRCode(box, { text: textData, width: 230, height: 230, correctLevel: QRCode.CorrectLevel.L });
-    }
-
-    function startQRScanner() {
-      html5QrCode = new Html5Qrcode("reader");
-      html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          stopQRScanner();
-          applyQRPayload(decodedText);
-          closeModal('qrScanModal');
-        },
-        () => {}
-      ).catch(err => alert('No se pudo abrir la cámara: ' + err));
-    }
-
-    function stopQRScanner() {
-      if (html5QrCode) {
-        html5QrCode.stop().catch(() => {});
-        html5QrCode = null;
-      }
-    }
-
-    function applyQRPayload(raw) {
-      try {
-        const data = JSON.parse(raw);
-        if (data.type === 'VDM_FOLDER' && data.folder) {
-          const idx = folders.findIndex(f => f.name === data.folder.name);
-          if (idx >= 0) folders[idx] = data.folder;
-          else folders.push(data.folder);
-          localStorage.setItem('vdm_folders', JSON.stringify(folders));
-          renderFolders();
-          alert(`✅ Carpeta "${data.folder.name}" sincronizada en la tablet.`);
-        } else if (data.type === 'VDM_EDIT' && data.id) {
-          customEdits[data.id] = { title: data.title, lyrics: data.lyrics };
-          localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
-          loadSongs();
-          alert(`✅ Canción "${data.title}" actualizada en la tablet.`);
-        }
-      } catch (e) {
-        alert('QR no válido.');
-      }
-    }
-
-    function openModal(id) {
-      if (id === 'syncModal') {
-        document.getElementById('cloudUrlInput').value = localStorage.getItem('vdm_cloud_url') || '';
-      }
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
-
-    window.handleAndroidBack = function() {
-      const openModals = document.querySelectorAll('.modal.open');
-      if (openModals.length > 0) {
-        stopQRScanner();
-        openModals.forEach(m => m.classList.remove('open'));
-        return true;
-      }
-      if (document.getElementById('songView').style.display === 'block') {
-        closeSong();
-        return true;
-      }
-      return false;
-    };
-
-    initAppearance();
-    loadSongs().then(() => {
-      if (localStorage.getItem('vdm_cloud_url') && navigator.onLine) {
-        syncFromCloud();
-      }
-    });
-  </script>
-</body>
-</html>
+      songs = rawSongs.map((s, i) => {
+        const id = String(s.id ?? s.codigo ?? (i + 1));
+        const ed = edits[id];
+        const title = ed?.title ??
