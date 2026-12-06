@@ -360,12 +360,12 @@
     <div class="gate-card">
       <div class="gate-title">Voces de Magdala</div>
       <p class="gate-sub">Selecciona cómo quieres entrar al cancionero</p>
-      <button type="button" class="gate-btn-big gate-btn-singer" id="btnEnterSinger">Soy Cantante (Saltar)</button>
-      <button type="button" class="gate-btn-big gate-btn-director" id="btnShowPin">Soy Director (Entrar con PIN)</button>
+      <button type="button" class="gate-btn-big gate-btn-singer" id="btnEnterSinger" onclick="window.__enterSinger && window.__enterSinger()">Soy Cantante (Saltar)</button>
+      <button type="button" class="gate-btn-big gate-btn-director" id="btnShowPin" onclick="window.__showPinBox && window.__showPinBox()">Soy Director (Entrar con PIN)</button>
       <div id="directorPinBox">
         <label style="font-size:0.82rem; color:var(--text-muted); display:block; margin-bottom:6px;">Introduce el PIN de Director</label>
         <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN de Director" />
-        <button type="button" class="btn accent" style="width:100%; padding:11px;" id="btnCheckPin">Entrar como Director</button>
+        <button type="button" class="btn accent" style="width:100%; padding:11px;" id="btnCheckPin" onclick="window.__checkDirectorPin && window.__checkDirectorPin()">Entrar como Director</button>
         <div id="pinError" style="color:#f87171; font-size:0.82rem; margin-top:6px;"></div>
       </div>
     </div>
@@ -1166,8 +1166,7 @@
           const resp = await fetch(RELAY_BASE + code + '/json?poll=1&since=all', { cache: 'no-store' });
           if (!resp.ok) throw new Error('No encontrado');
           const text = await resp.text();
-          const lines = text.trim().split('
-').filter(Boolean);
+          const lines = text.trim().split('\n').filter(Boolean);
           let payload = null;
           for (let i = lines.length - 1; i >= 0; i--) {
             try {
@@ -1322,15 +1321,12 @@
         document.getElementById(id).classList.remove('open');
       }
 
-      document.getElementById('btnEnterSinger').onclick = () => applyRole(false);
-      document.getElementById('btnShowPin').onclick = () => {
-        document.getElementById('directorPinBox').style.display = 'block';
-        document.getElementById('pinInput').focus();
-      };
-      document.getElementById('btnCheckPin').onclick = () => {
-        if (document.getElementById('pinInput').value.trim() === getDirectorPin()) applyRole(true);
-        else document.getElementById('pinError').textContent = 'PIN incorrecto.';
-      };
+      window.__enterSinger = () => applyRole(false);
+      window.__showPinBox = () => { document.getElementById('directorPinBox').style.display = 'block'; document.getElementById('pinInput').focus(); };
+      window.__checkDirectorPin = () => { if (document.getElementById('pinInput').value.trim() === getDirectorPin()) applyRole(true); else document.getElementById('pinError').textContent = 'PIN incorrecto.'; };
+      document.getElementById('btnEnterSinger').onclick = window.__enterSinger;
+      document.getElementById('btnShowPin').onclick = window.__showPinBox;
+      document.getElementById('btnCheckPin').onclick = window.__checkDirectorPin;
       document.getElementById('roleBadge').onclick = openRoleGate;
       document.getElementById('btnSwitchRole').onclick = () => { closeModal('colorModal'); openRoleGate(); };
       document.getElementById('btnSaveNewPin').onclick = () => {
