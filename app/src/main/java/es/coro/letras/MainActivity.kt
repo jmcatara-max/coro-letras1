@@ -1,7 +1,5 @@
 package es.coro.letras
 
-package com.tu.paquete // <-- DEJA AQUÍ TU LÍNEA PACKAGE ORIGINAL
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
