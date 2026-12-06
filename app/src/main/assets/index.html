@@ -4,13 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Voces de Magdala - Cancionero</title>
-  <!-- Librerías ligeras para generar y leer QR -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --primary: #10b981;
-      --primary-hover: #059669;
       --primary-soft: rgba(16, 185, 129, 0.14);
       --bg: #f4f6f9;
       --surface: #ffffff;
@@ -43,7 +41,6 @@
       padding-bottom: 84px;
     }
 
-    /* Cabecera moderna */
     header {
       position: sticky;
       top: 0;
@@ -80,7 +77,7 @@
       border: none;
       border-radius: 12px;
       padding: 9px 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -92,7 +89,6 @@
       color: #ffffff;
     }
 
-    /* Buscador y filtros */
     .container {
       max-width: 820px;
       margin: 0 auto;
@@ -112,13 +108,13 @@
     }
     .search-box:focus { border-color: var(--primary); }
 
-    /* Chips de carpetas */
     .folder-bar {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+      align-items: center;
     }
     .folder-chip {
       padding: 8px 14px;
@@ -137,7 +133,16 @@
       border-color: var(--primary);
     }
 
-    /* Lista de canciones */
+    .folder-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      min-height: 28px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
     .song-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -161,7 +166,6 @@
       font-weight: 700;
     }
 
-    /* Vista detalle de canción */
     #songView {
       display: none;
       position: fixed;
@@ -184,7 +188,6 @@
       overflow-x: auto;
     }
 
-    /* Modales */
     .modal {
       display: none;
       position: fixed;
@@ -215,7 +218,6 @@
     }
     .modal-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
 
-    /* Selector de color y tema */
     .color-grid {
       display: flex;
       gap: 10px;
@@ -270,7 +272,6 @@
       margin-top: 10px;
     }
 
-    /* Barra inferior */
     nav.bottom-bar {
       position: fixed;
       bottom: 0;
@@ -312,16 +313,16 @@
   </header>
 
   <div class="container">
-    <input type="text" id="searchInput" class="search-box" placeholder="Buscar canción por título o letra..." oninput="renderSongs()" />
+    <input type="text" id="searchInput" class="search-box" placeholder="Buscar entre las canciones..." oninput="renderSongs()" />
 
     <div class="folder-bar" id="folderBar"></div>
+    <div class="folder-actions" id="folderActions"></div>
     <div id="songsList"></div>
   </div>
 
-  <!-- Barra inferior rápida -->
   <nav class="bottom-bar">
     <button class="nav-item active" onclick="selectFolder('ALL')">Todas</button>
-    <button class="nav-item" onclick="openModal('folderModal')">+ Carpeta</button>
+    <button class="nav-item" onclick="openCreateFolder()">+ Carpeta</button>
     <button class="nav-item" onclick="openModal('qrScanModal')">Escanear QR</button>
     <button class="nav-item" onclick="syncFromCloud()">Datos Móviles</button>
   </nav>
@@ -344,14 +345,13 @@
     </div>
   </div>
 
-  <!-- MODAL 1: Diseño (Modo Claro/Oscuro y Color) -->
+  <!-- MODAL 1: Diseño -->
   <div class="modal" id="themeModal">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title">Apariencia de la App</h3>
         <button class="icon-btn" onclick="closeModal('themeModal')">✕</button>
       </div>
-
       <div class="section-box">
         <h4>Modo de pantalla</h4>
         <div style="display:flex; gap:10px;">
@@ -359,11 +359,10 @@
           <button class="icon-btn" style="flex:1; justify-content:center;" onclick="setThemeMode('dark')">🌙 Modo Oscuro</button>
         </div>
       </div>
-
       <div class="section-box">
         <h4>Color principal</h4>
         <div class="color-grid" id="colorGrid"></div>
-        <label style="font-size:0.84rem; color:var(--text-muted);">O elige cualquier color personalizado:</label>
+        <label style="font-size:0.84rem; color:var(--text-muted);">Color personalizado:</label>
         <input type="color" id="customColorPicker" style="width:100%; height:40px; border:none; margin-top:6px; cursor:pointer;" onchange="setPrimaryColor(this.value)" />
       </div>
     </div>
@@ -376,11 +375,9 @@
         <h3 class="modal-title">Sincronización</h3>
         <button class="icon-btn" onclick="closeModal('syncModal')">✕</button>
       </div>
-
-      <!-- Opción 1: Datos móviles / Internet -->
       <div class="section-box">
         <h4>1. Por Datos Móviles / Internet (Móviles)</h4>
-        <p>Descarga automáticamente las carpetas y cambios desde tu enlace JSON y los guarda en el teléfono para usarlos sin cobertura en la iglesia.</p>
+        <p>Descarga carpetas y ediciones desde tu JSON remoto y los guarda en local para usar sin cobertura en la iglesia.</p>
         <input type="text" id="cloudUrlInput" placeholder="https://raw.githubusercontent.com/usuario/repo/main/sync.json" />
         <div style="display:flex; gap:8px;">
           <button class="icon-btn primary" style="flex:1; justify-content:center;" onclick="syncFromCloud()">Actualizar ahora</button>
@@ -388,11 +385,9 @@
         </div>
         <div id="syncStatus" style="font-size:0.8rem; margin-top:8px; color:var(--primary);"></div>
       </div>
-
-      <!-- Opción 2: Código QR (Tablets sin datos) -->
       <div class="section-box">
         <h4>2. Por Código QR (Tablets sin datos)</h4>
-        <p>Elige una carpeta para generar su código QR. Las tablets solo tienen que escanearlo.</p>
+        <p>Muestra el QR de la carpeta elegida para escanearlo desde las tablets.</p>
         <select id="qrFolderSelect"></select>
         <div style="display:flex; gap:8px;">
           <button class="icon-btn primary" style="flex:1; justify-content:center;" onclick="generateFolderQR()">Mostrar QR</button>
@@ -403,34 +398,34 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Escanear QR (Tablets) -->
+  <!-- MODAL 3: Escanear QR -->
   <div class="modal" id="qrScanModal">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title">Escanear Código QR</h3>
         <button class="icon-btn" onclick="stopQRScanner(); closeModal('qrScanModal')">✕</button>
       </div>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">Apunta con la cámara de la tablet al código QR del director.</p>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">Enfoca con la cámara de la tablet al código QR.</p>
       <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="startQRScanner()">Activar Cámara</button>
       <div id="reader"></div>
     </div>
   </div>
 
-  <!-- MODAL 4: Crear carpeta -->
+  <!-- MODAL 4: Crear o editar canciones de una carpeta -->
   <div class="modal" id="folderModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 class="modal-title">Nueva Carpeta / Misa</h3>
+        <h3 class="modal-title" id="folderModalTitle">Nueva Carpeta</h3>
         <button class="icon-btn" onclick="closeModal('folderModal')">✕</button>
       </div>
-      <input type="text" id="newFolderName" placeholder="Ej: Domingo de Ramos, Boda..." />
-      <p style="font-size:0.85rem; color:var(--text-muted);">Selecciona las canciones para esta carpeta:</p>
-      <div id="folderSongChecklist" style="max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
-      <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="saveNewFolder()">Guardar Carpeta</button>
+      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta (ej: Misa Domingo)" />
+      <input type="text" id="folderFilterInput" placeholder="Filtrar canciones para añadir o quitar..." oninput="renderFolderChecklist()" />
+      <div id="folderSongChecklist" style="max-height:260px; overflow-y:auto; margin:10px 0 14px;"></div>
+      <button class="icon-btn primary" style="width:100%; justify-content:center;" onclick="saveFolderChanges()">Guardar Carpeta</button>
     </div>
   </div>
 
-  <!-- MODAL 5: Editar letra de canción -->
+  <!-- MODAL 5: Editar letra -->
   <div class="modal" id="editSongModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -449,18 +444,17 @@
     let customEdits = JSON.parse(localStorage.getItem('vdm_edits') || '{}');
     let folders = JSON.parse(localStorage.getItem('vdm_folders') || '[]');
     let activeFolder = 'ALL';
+    let editingFolderIndex = null;
+    let selectedFolderSongIds = new Set();
     let currentSong = null;
     let html5QrCode = null;
 
-    // 1. Inicializar tema y color guardados
     function initAppearance() {
       const savedTheme = localStorage.getItem('vdm_theme') || 'light';
       const savedColor = localStorage.getItem('vdm_color') || '#10b981';
       setThemeMode(savedTheme);
       setPrimaryColor(savedColor);
-
-      const grid = document.getElementById('colorGrid');
-      grid.innerHTML = PRESET_COLORS.map(c =>
+      document.getElementById('colorGrid').innerHTML = PRESET_COLORS.map(c =>
         `<div class="color-swatch ${c === savedColor ? 'selected' : ''}" style="background:${c}" onclick="setPrimaryColor('${c}')"></div>`
       ).join('');
     }
@@ -480,24 +474,29 @@
       });
     }
 
-    // 2. Cargar canciones base desde assets/songs.json + caché local
+    // Carga siempre songs.json de assets y conserva la caché local
     async function loadSongs() {
+      let baseSongs = [];
       try {
         const res = await fetch('songs.json');
-        const baseSongs = await res.json();
-        allSongs = baseSongs.map((s, idx) => {
-          const id = s.id || String(idx + 1);
-          const edited = customEdits[id];
-          return {
-            id,
-            title: edited?.title || s.title || s.titulo || 'Sin título',
-            category: s.category || s.categoria || '',
-            lyrics: edited?.lyrics || s.lyrics || s.letra || s.content || ''
-          };
-        });
+        const raw = await res.json();
+        baseSongs = Array.isArray(raw) ? raw : (raw.songs || []);
+        localStorage.setItem('vdm_base_songs', JSON.stringify(baseSongs));
       } catch (e) {
-        console.error('Error cargando songs.json', e);
+        baseSongs = JSON.parse(localStorage.getItem('vdm_base_songs') || '[]');
       }
+
+      allSongs = baseSongs.map((s, idx) => {
+        const id = String(s.id ?? (idx + 1));
+        const edited = customEdits[id];
+        return {
+          id,
+          title: edited?.title || s.title || s.titulo || s.nombre || `Canción ${idx + 1}`,
+          category: s.category || s.categoria || s.tipo || '',
+          lyrics: edited?.lyrics || s.lyrics || s.letra || s.content || s.texto || ''
+        };
+      });
+
       renderFolders();
       renderSongs();
     }
@@ -510,7 +509,20 @@
       });
       bar.innerHTML = html;
 
-      // Actualizar desplegable de QR
+      const actions = document.getElementById('folderActions');
+      if (activeFolder !== 'ALL' && folders[activeFolder]) {
+        const f = folders[activeFolder];
+        actions.innerHTML = `
+          <span>Carpeta: <strong>${f.name}</strong></span>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" onclick="openEditFolder(${activeFolder})">+/- Canciones</button>
+            <button class="icon-btn" onclick="deleteFolder(${activeFolder})">Borrar</button>
+          </div>
+        `;
+      } else {
+        actions.innerHTML = `<span>${allSongs.length} canciones en el cancionero</span>`;
+      }
+
       const select = document.getElementById('qrFolderSelect');
       select.innerHTML = folders.length
         ? folders.map((f, i) => `<option value="${i}">${f.name} (${f.songIds.length} canciones)</option>`).join('')
@@ -548,7 +560,82 @@
       `).join('');
     }
 
-    // 3. Vista y edición de canción
+    // Añadir y quitar canciones en carpetas
+    function openCreateFolder() {
+      editingFolderIndex = null;
+      selectedFolderSongIds = new Set();
+      document.getElementById('folderModalTitle').textContent = 'Nueva Carpeta';
+      document.getElementById('folderNameInput').value = '';
+      document.getElementById('folderFilterInput').value = '';
+      renderFolderChecklist();
+      openModal('folderModal');
+    }
+
+    function openEditFolder(index) {
+      editingFolderIndex = index;
+      const folder = folders[index];
+      selectedFolderSongIds = new Set(folder.songIds);
+      document.getElementById('folderModalTitle').textContent = 'Añadir / Quitar Canciones';
+      document.getElementById('folderNameInput').value = folder.name;
+      document.getElementById('folderFilterInput').value = '';
+      renderFolderChecklist();
+      openModal('folderModal');
+    }
+
+    function renderFolderChecklist() {
+      const filter = document.getElementById('folderFilterInput').value.toLowerCase().trim();
+      const box = document.getElementById('folderSongChecklist');
+      const filtered = allSongs.filter(s => !filter || s.title.toLowerCase().includes(filter));
+
+      box.innerHTML = filtered.map(s => {
+        const checked = selectedFolderSongIds.has(s.id) ? 'checked' : '';
+        return `
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 4px; border-bottom:1px solid var(--border); cursor:pointer;">
+            <span style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" ${checked} onchange="toggleFolderSong('${s.id}', this.checked)" style="width:auto; margin:0;" />
+              <span>${s.title}</span>
+            </span>
+            <span style="font-size:0.75rem; color:var(--text-muted);">${checked ? 'En carpeta' : ''}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleFolderSong(id, isChecked) {
+      if (isChecked) selectedFolderSongIds.add(id);
+      else selectedFolderSongIds.delete(id);
+      renderFolderChecklist();
+    }
+
+    function saveFolderChanges() {
+      const name = document.getElementById('folderNameInput').value.trim();
+      if (!name) return alert('Escribe un nombre para la carpeta');
+      const songIds = Array.from(selectedFolderSongIds);
+
+      if (editingFolderIndex !== null) {
+        folders[editingFolderIndex] = { name, songIds };
+        activeFolder = editingFolderIndex;
+      } else {
+        folders.push({ name, songIds });
+        activeFolder = folders.length - 1;
+      }
+
+      localStorage.setItem('vdm_folders', JSON.stringify(folders));
+      renderFolders();
+      renderSongs();
+      closeModal('folderModal');
+    }
+
+    function deleteFolder(index) {
+      if (!confirm('¿Borrar esta carpeta?')) return;
+      folders.splice(index, 1);
+      localStorage.setItem('vdm_folders', JSON.stringify(folders));
+      activeFolder = 'ALL';
+      renderFolders();
+      renderSongs();
+    }
+
+    // Vista y edición de canción
     function openSong(id) {
       currentSong = allSongs.find(s => s.id === id);
       if (!currentSong) return;
@@ -582,7 +669,6 @@
       const newLyrics = document.getElementById('editLyricsInput').value;
       customEdits[currentSong.id] = { title: newTitle, lyrics: newLyrics };
       localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
-
       currentSong.title = newTitle;
       currentSong.lyrics = newLyrics;
       document.getElementById('detailTitle').textContent = newTitle;
@@ -591,39 +677,17 @@
       closeModal('editSongModal');
     }
 
-    // 4. Crear carpeta
-    function prepareFolderChecklist() {
-      const box = document.getElementById('folderSongChecklist');
-      box.innerHTML = allSongs.map(s => `
-        <label style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border);">
-          <input type="checkbox" value="${s.id}" style="width:auto; margin:0;" />
-          <span>${s.title}</span>
-        </label>
-      `).join('');
-    }
-
-    function saveNewFolder() {
-      const name = document.getElementById('newFolderName').value.trim();
-      if (!name) return alert('Escribe un nombre para la carpeta');
-      const checked = Array.from(document.querySelectorAll('#folderSongChecklist input:checked')).map(el => el.value);
-      folders.push({ name, songIds: checked });
-      localStorage.setItem('vdm_folders', JSON.stringify(folders));
-      document.getElementById('newFolderName').value = '';
-      renderFolders();
-      closeModal('folderModal');
-    }
-
-    // 5. Sincronización Vía 1: Datos móviles / Internet
+    // Datos móviles / Internet
     async function syncFromCloud() {
       const savedUrl = document.getElementById('cloudUrlInput').value.trim() || localStorage.getItem('vdm_cloud_url');
       const status = document.getElementById('syncStatus');
       if (!savedUrl) {
         openModal('syncModal');
-        if (status) status.textContent = 'Pega primero el enlace JSON de actualización.';
+        if (status) status.textContent = 'Pega el enlace HTTPS del JSON de sincronización.';
         return;
       }
       localStorage.setItem('vdm_cloud_url', savedUrl);
-      if (status) status.textContent = 'Descargando actualizaciones...';
+      if (status) status.textContent = 'Sincronizando...';
 
       try {
         const response = await fetch(savedUrl + '?t=' + Date.now());
@@ -637,49 +701,41 @@
           localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
         }
         await loadSongs();
-        if (status) status.textContent = '✅ Sincronizado y guardado para usar sin conexión.';
+        if (status) status.textContent = '✅ Sincronizado y guardado en local.';
       } catch (err) {
-        if (status) status.textContent = '⚠️ Sin conexión. Usando la copia guardada en el móvil.';
+        if (status) status.textContent = '⚠️ Sin conexión. Usando copia local.';
       }
     }
 
     function exportSyncJson() {
       const payload = JSON.stringify({ folders, edits: customEdits }, null, 2);
       navigator.clipboard?.writeText(payload);
-      alert('JSON de sincronización copiado al portapapeles. Pégalo en tu archivo sync.json de GitHub.');
+      alert('JSON copiado al portapapeles.');
     }
 
-    // 6. Sincronización Vía 2: Código QR (para tablets sin datos)
+    // QR para tablets
     function generateFolderQR() {
       const idx = document.getElementById('qrFolderSelect').value;
       if (idx === '' || !folders[idx]) return alert('Selecciona una carpeta');
-      const folder = folders[idx];
-      const payload = JSON.stringify({ type: 'VDM_FOLDER', folder });
-      renderQRBox(payload);
+      renderQRBox(JSON.stringify({ type: 'VDM_FOLDER', folder: folders[idx] }));
     }
 
     function shareSingleSongQR() {
       if (!currentSong) return;
-      const payload = JSON.stringify({
+      openModal('syncModal');
+      renderQRBox(JSON.stringify({
         type: 'VDM_EDIT',
         id: currentSong.id,
         title: currentSong.title,
         lyrics: currentSong.lyrics
-      });
-      openModal('syncModal');
-      renderQRBox(payload);
+      }));
     }
 
     function renderQRBox(textData) {
       const box = document.getElementById('qrOutput');
       box.style.display = 'flex';
       box.innerHTML = '';
-      new QRCode(box, {
-        text: textData,
-        width: 230,
-        height: 230,
-        correctLevel: QRCode.CorrectLevel.L
-      });
+      new QRCode(box, { text: textData, width: 230, height: 230, correctLevel: QRCode.CorrectLevel.L });
     }
 
     function startQRScanner() {
@@ -707,12 +763,12 @@
       try {
         const data = JSON.parse(raw);
         if (data.type === 'VDM_FOLDER' && data.folder) {
-          const existingIdx = folders.findIndex(f => f.name === data.folder.name);
-          if (existingIdx >= 0) folders[existingIdx] = data.folder;
+          const idx = folders.findIndex(f => f.name === data.folder.name);
+          if (idx >= 0) folders[idx] = data.folder;
           else folders.push(data.folder);
           localStorage.setItem('vdm_folders', JSON.stringify(folders));
           renderFolders();
-          alert(`✅ Carpeta "${data.folder.name}" añadida a la tablet.`);
+          alert(`✅ Carpeta "${data.folder.name}" sincronizada en la tablet.`);
         } else if (data.type === 'VDM_EDIT' && data.id) {
           customEdits[data.id] = { title: data.title, lyrics: data.lyrics };
           localStorage.setItem('vdm_edits', JSON.stringify(customEdits));
@@ -720,13 +776,11 @@
           alert(`✅ Canción "${data.title}" actualizada en la tablet.`);
         }
       } catch (e) {
-        alert('El código QR escaneado no pertenece a Voces de Magdala.');
+        alert('QR no válido.');
       }
     }
 
-    // Utilidades de modales y botón Atrás de Android
     function openModal(id) {
-      if (id === 'folderModal') prepareFolderChecklist();
       if (id === 'syncModal') {
         document.getElementById('cloudUrlInput').value = localStorage.getItem('vdm_cloud_url') || '';
       }
@@ -751,7 +805,6 @@
       return false;
     };
 
-    // Arranque
     initAppearance();
     loadSongs().then(() => {
       if (localStorage.getItem('vdm_cloud_url') && navigator.onLine) {
