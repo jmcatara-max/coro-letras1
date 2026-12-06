@@ -1,78 +1,89 @@
 package es.coro.letras
 
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.AlertDialog
+package com.tu.paquete // <-- DEJA AQUÍ TU LÍNEA PACKAGE ORIGINAL
+
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.WindowManager
-import android.webkit.JsResult
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
-import fi.iki.elonen.NanoHTTPD
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
-/**
- * Ministerio de Música Voces de Magdala.
- * Arranca el servidor del cancionero dentro de la app y muestra la pantalla de entrada
- * (contraseña de director o "Saltar" para los cantantes).
- */
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
-    private var server: ChoirServer? = null
-    private lateinit var web: WebView
-    private val port = 8080
+    private lateinit var webView: WebView
+    private var pendingPermissionRequest: PermissionRequest? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // La pantalla no se apaga mientras la app está abierta (útil para leer la letra).
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        try {
-            server = ChoirServer(applicationContext, port).also {
-                it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+        webView = WebView(this)
+        setContentView(webView)
+
+        val settings: WebSettings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true // Imprescindible para guardar tema, color y carpetas
+        settings.allowFileAccess = true
+        settings.allowContentAccess = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+
+        webView.webViewClient = WebViewClient()
+
+        // Permite que el lector de QR web use la cámara de la tablet
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA)
+                        == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        request.grant(request.resources)
+                    } else {
+                        pendingPermissionRequest = request
+                        ActivityCompat.requestPermissions(
+                            this@MainActivity,
+                            arrayOf(Manifest.permission.CAMERA),
+                            101
+                        )
+                    }
+                } else {
+                    request.deny()
+                }
             }
-        } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo iniciar el servidor: ${e.message}", Toast.LENGTH_LONG).show()
         }
 
-        web = WebView(this)
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.webViewClient = WebViewClient()
-        web.webChromeClient = object : WebChromeClient() {
-            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
-                AlertDialog.Builder(this@MainActivity)
-                    .setMessage(message)
-                    .setPositiveButton("Aceptar") { _, _ -> result.confirm() }
-                    .setOnCancelListener { result.cancel() }
-                    .show()
-                return true
+        // Gestionar botón Atrás de Android dentro de la app
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("if(window.handleAndroidBack) window.handleAndroidBack();") { result ->
+                    if (result == "false") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
             }
+        })
 
-            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
-                AlertDialog.Builder(this@MainActivity)
-                    .setMessage(message)
-                    .setPositiveButton("Aceptar") { _, _ -> result.confirm() }
-                    .setNegativeButton("Cancelar") { _, _ -> result.cancel() }
-                    .setOnCancelListener { result.cancel() }
-                    .show()
-                return true
-            }
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            pendingPermissionRequest?.grant(pendingPermissionRequest?.resources)
+        } else {
+            pendingPermissionRequest?.deny()
         }
-        setContentView(web)
-        web.loadUrl("http://localhost:$port/?app=1")
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
-    }
-
-    override fun onDestroy() {
-        server?.stop()
-        web.destroy()
-        super.onDestroy()
+        pendingPermissionRequest = null
     }
 }
