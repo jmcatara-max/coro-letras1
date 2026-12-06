@@ -11,8 +11,8 @@ android {
         applicationId = "es.coro.letras"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "5.0"
     }
 
     compileOptions {
@@ -25,5 +25,8 @@ android {
 }
 
 dependencies {
+    // Lector de códigos QR (funciona sin internet)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Ya no se usa, pero se deja para que el archivo ChoirServer.kt antiguo siga compilando
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
