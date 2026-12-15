@@ -502,10 +502,10 @@
           <button type="button" class="btn" style="flex:1;" id="btnModeLight">Claro</button>
         </div>
       </div>
-      <div class="box director-only" style="width:100%;">
-        <h4>Sincronización automática de Director</h4>
-        <p>Cada vez que entras en modo Director en cualquier móvil o tablet, tus carpetas y canciones se cargan y guardan automáticamente.</p>
-        <button type="button" class="btn accent" style="width:100%;" id="btnForceDirectorSync">Sincronizar nube ahora</button>
+      <div class="box" style="width:100%;">
+        <h4>Sincronización automática</h4>
+        <p>Descarga automáticamente las últimas carpetas y canciones guardadas por el Director.</p>
+        <button type="button" class="btn accent" style="width:100%;" id="btnForceDirectorSync">Actualizar canciones ahora</button>
       </div>
       <div class="box">
         <h4>Modo de acceso</h4>
@@ -590,6 +590,7 @@
       let customSongs = [];
       let folders = [];
       let lastSyncTs = 0;
+      let autoSyncTimer = null;
 
       const memoryStore = {};
       function safeGet(key, fallback) {
@@ -660,9 +661,9 @@
         }
       }
 
-      async function pullDirectorStateFromCloud(forceAlert) {
+      async function pullDirectorStateFromCloud(forceAlert, silent) {
         try {
-          setSyncStatusText('Actualizando...');
+          if (!silent) setSyncStatusText('Actualizando...');
           const resp = await fetch(DIRECTOR_MASTER_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const rawText = await resp.text();
@@ -683,7 +684,12 @@
           if (latestMaster) {
             const remoteTs = Number(latestMaster.ts) || 0;
             const hasLocalData = folders.length > 0 || Object.keys(edits).length > 0 || customSongs.length > 0;
-            if (remoteTs >= lastSyncTs || !hasLocalData) {
+            // Si es Cantante, siempre adopta la última versión del Director si remoteTs es más reciente o distinto
+            const shouldApply = isDirector
+              ? (remoteTs > lastSyncTs || !hasLocalData)
+              : (remoteTs !== lastSyncTs);
+
+            if (shouldApply) {
               folders = Array.isArray(latestMaster.folders) ? latestMaster.folders : [];
               edits = (latestMaster.edits && typeof latestMaster.edits === 'object') ? latestMaster.edits : {};
               customSongs = Array.isArray(latestMaster.customSongs) ? latestMaster.customSongs : [];
@@ -692,10 +698,13 @@
               safeSet('vdm_edits', JSON.stringify(edits));
               safeSet('vdm_custom_songs', JSON.stringify(customSongs));
               safeSet('vdm_last_sync_ts', String(lastSyncTs));
+              if (activeFolder !== 'ALL' && !folders[activeFolder]) {
+                activeFolder = 'ALL';
+              }
               rebuildSongsList();
               setSyncStatusText('Actualizado');
               setTimeout(() => setSyncStatusText(''), 2500);
-              if (forceAlert) alert('Cancionero y carpetas actualizados desde la nube del Director.');
+              if (forceAlert) alert('Cancionero y carpetas actualizados automáticamente.');
               return;
             } else if (isDirector && hasLocalData && lastSyncTs > remoteTs) {
               await pushDirectorStateToCloud();
@@ -705,14 +714,32 @@
           } else if (isDirector && (folders.length > 0 || Object.keys(edits).length > 0 || customSongs.length > 0)) {
             await pushDirectorStateToCloud();
           }
-          setSyncStatusText('Al día');
-          setTimeout(() => setSyncStatusText(''), 2000);
+          if (!silent) {
+            setSyncStatusText('Al día');
+            setTimeout(() => setSyncStatusText(''), 2000);
+          }
           if (forceAlert) alert('Todo está actualizado.');
         } catch (e) {
-          setSyncStatusText('');
+          if (!silent) setSyncStatusText('');
           if (forceAlert) alert('No se pudo conectar con la nube. Revisa tu conexión a internet.');
         }
       }
+
+      function startAutoSyncLoop() {
+        if (autoSyncTimer) clearInterval(autoSyncTimer);
+        // Comprueba cada 15 segundos si el director ha guardado cambios nuevos
+        autoSyncTimer = setInterval(() => {
+          if (!isDirector && document.visibilityState === 'visible') {
+            pullDirectorStateFromCloud(false, true);
+          }
+        }, 15000);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && document.getElementById('roleGate').style.display === 'none') {
+          pullDirectorStateFromCloud(false, true);
+        }
+      });
 
       function applyRole(directorMode) {
         isDirector = directorMode;
@@ -721,9 +748,8 @@
         document.getElementById('roleGate').style.display = 'none';
         renderFolders();
         renderSongs();
-        if (isDirector) {
-          pullDirectorStateFromCloud(false);
-        }
+        pullDirectorStateFromCloud(false, false);
+        startAutoSyncLoop();
       }
 
       function openRoleGate() {
@@ -1312,7 +1338,7 @@
           case 'btnCheckPin': checkPinAction(); break;
           case 'roleBadge': openRoleGate(); break;
           case 'btnSwitchRole': closeModal('colorModal'); openRoleGate(); break;
-          case 'btnForceDirectorSync': pullDirectorStateFromCloud(true); break;
+          case 'btnForceDirectorSync': pullDirectorStateFromCloud(true, false); break;
           case 'btnOpenColor': openModal('colorModal'); break;
           case 'navAll': selectFolder('ALL'); break;
           case 'navNewSong': openNewSong(); break;
