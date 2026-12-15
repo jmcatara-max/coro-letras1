@@ -34,7 +34,7 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { touch-action: manipulation; }
-    button, .btn, .chip, .song-item, .role-badge, .swatch, .font-opt, .nav-btn, .pen-color {
+    button, .btn, .chip, .song-item, .role-badge, .swatch, .font-opt, .nav-btn, .pen-color, .az-letter {
       touch-action: manipulation;
       cursor: pointer;
     }
@@ -131,8 +131,14 @@
     body.is-director .director-only { display: inline-block; }
 
     .wrap { max-width: 820px; margin: 0 auto; padding: 14px 16px; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
     .search {
-      width: 100%;
+      flex: 1;
       padding: 12px 14px;
       border-radius: 12px;
       border: 1px solid var(--navy-border);
@@ -140,7 +146,7 @@
       color: var(--text);
       font-size: 0.98rem;
       outline: none;
-      margin-bottom: 12px;
+      margin-bottom: 0;
     }
     .search:focus { border-color: var(--accent); }
 
@@ -169,6 +175,40 @@
       flex-wrap: wrap;
     }
 
+    .alpha-header {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin: 14px 0 8px;
+      letter-spacing: 0.06em;
+      grid-column: 1 / -1;
+    }
+    .alpha-header:first-child { margin-top: 2px; }
+
+    .az-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .az-letter {
+      background: var(--navy-surface-2);
+      color: var(--text);
+      border: 1px solid var(--navy-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .az-letter.active {
+      background: var(--accent);
+      color: #041020;
+      border-color: var(--accent);
+    }
+
     .song-item {
       background: var(--navy-surface);
       border: 1px solid var(--navy-border);
@@ -179,17 +219,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       cursor: pointer;
     }
     .song-item:active { background: var(--navy-surface-2); }
     .song-title { font-weight: 700; font-size: 0.98rem; }
+    .song-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .tag {
       background: var(--accent-soft);
       color: var(--accent);
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
+      white-space: nowrap;
     }
 
     #songDetail {
@@ -433,7 +476,10 @@
   </header>
 
   <div class="wrap">
-    <input type="text" id="searchInput" class="search" placeholder="Buscar canción..." />
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search" placeholder="Buscar canción..." />
+      <button type="button" class="btn accent" id="btnOpenIndex" style="padding:12px 13px; white-space:nowrap;">Índice A-Z</button>
+    </div>
     <div class="folders" id="foldersBar"></div>
     <div class="folder-bar-sub" id="folderSubBar"></div>
     <div id="songsContainer"></div>
@@ -441,8 +487,9 @@
 
   <div class="bottom-nav">
     <button type="button" class="nav-btn active" id="navAll">Canciones</button>
+    <button type="button" class="nav-btn" id="navIndex">Índice A-Z</button>
     <button type="button" class="nav-btn director-only" id="navNewSong">+ Canción</button>
-    <button type="button" class="nav-btn director-only" id="navNewFolder">+ Carpeta</button>
+    <button type="button" class="nav-btn director-only" id="navNewFolder">+ Pestaña</button>
     <button type="button" class="nav-btn" id="navSync">Código 3 cifras</button>
   </div>
 
@@ -454,6 +501,7 @@
           <button type="button" class="btn" id="btnToggleDraw" title="Pintar o anotar sobre la canción">✏️ Lápiz</button>
           <button type="button" class="btn" id="btnFontDown">A-</button>
           <button type="button" class="btn" id="btnFontUp">A+</button>
+          <button type="button" class="btn director-only" id="btnSongTabs">Pestañas</button>
           <button type="button" class="btn director-only" id="btnEditSong">Editar</button>
           <button type="button" class="btn accent director-only" id="btnSongCode">Código</button>
         </div>
@@ -472,10 +520,36 @@
       </div>
 
       <h2 id="detailTitle" style="margin:14px 0 4px;"></h2>
+      <div id="detailTabsBadges" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;"></div>
       <div class="lyrics-stage" id="lyricsStage">
         <div id="detailLyrics" class="lyrics-box"></div>
         <canvas id="drawCanvas"></canvas>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL ÍNDICE ALFABÉTICO -->
+  <div class="modal" id="indexModal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Índice Alfabético (A-Z)</h3>
+        <button type="button" class="btn" data-close="indexModal">✕</button>
+      </div>
+      <div class="az-bar" id="azLettersBar"></div>
+      <div id="azIndexList" style="max-height:62vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ASIGNAR PESTAÑAS A UNA CANCIÓN -->
+  <div class="modal" id="songTabsModal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3 id="songTabsModalTitle">Meter o quitar de pestañas</h3>
+        <button type="button" class="btn" data-close="songTabsModal">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">Marca en qué pestañas quieres que esté esta canción:</p>
+      <div id="songTabsChecklist" style="margin-bottom:14px;"></div>
+      <button type="button" class="btn accent" style="width:100%;" id="btnSaveSongTabs">Guardar cambios</button>
     </div>
   </div>
 
@@ -504,7 +578,7 @@
       </div>
       <div class="box" style="width:100%;">
         <h4>Sincronización automática</h4>
-        <p>Descarga automáticamente las últimas carpetas y canciones guardadas por el Director.</p>
+        <p>Descarga automáticamente las últimas pestañas y canciones guardadas por el Director.</p>
         <button type="button" class="btn accent" style="width:100%;" id="btnForceDirectorSync">Actualizar canciones ahora</button>
       </div>
       <div class="box">
@@ -522,14 +596,14 @@
       </div>
 
       <div class="box director-only" style="width:100%;">
-        <h4>Enviar canciones y carpetas al coro</h4>
-        <p>Genera un código de 3 cifras para que los cantantes reciban tus carpetas y canciones al instante sin usar cámara.</p>
+        <h4>Enviar canciones y pestañas al coro</h4>
+        <p>Genera un código de 3 cifras para que los cantantes reciban tus pestañas y canciones al instante sin usar cámara.</p>
         <button type="button" class="btn accent" style="width:100%;" id="btnGenerateCode">Generar código de 3 cifras</button>
         <div id="codeDisplayBox" style="display:none;"></div>
       </div>
 
       <div class="box">
-        <h4>Recibir canciones y carpetas del director</h4>
+        <h4>Recibir canciones y pestañas del director</h4>
         <p>Introduce el código de 3 cifras que te indique el director:</p>
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="tel" maxlength="3" inputmode="numeric" id="threeDigitInput" placeholder="Ej: 482" style="margin-bottom:0; font-size:1.35rem; font-weight:800; text-align:center; letter-spacing:0.25em;" />
@@ -543,13 +617,13 @@
   <div class="modal" id="folderModal">
     <div class="modal-box">
       <div class="modal-top">
-        <h3 id="folderModalTitle">Carpeta</h3>
+        <h3 id="folderModalTitle">Pestaña</h3>
         <button type="button" class="btn" data-close="folderModal">✕</button>
       </div>
-      <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta (ej: Misa Domingo)" />
-      <input type="text" id="folderSearchInput" placeholder="Buscar canción para añadir o quitar..." />
+      <input type="text" id="folderNameInput" placeholder="Nombre de la pestaña (ej: Misa Domingo)" />
+      <input type="text" id="folderSearchInput" placeholder="Buscar canción para meter o quitar..." />
       <div id="checklistBox" style="max-height:260px; overflow-y:auto; margin-bottom:12px;"></div>
-      <button type="button" class="btn accent" style="width:100%;" id="btnSaveFolder">Guardar carpeta</button>
+      <button type="button" class="btn accent" style="width:100%;" id="btnSaveFolder">Guardar pestaña</button>
     </div>
   </div>
 
@@ -583,6 +657,12 @@
       const RELAY_BASE = 'https://ntfy.sh/vdm-coro-magdala-v2-';
       const DIRECTOR_MASTER_TOPIC = 'https://ntfy.sh/vdm-coro-magdala-director-master-2208';
 
+      const DEFAULT_TABS = [
+        { name: 'Ensayado', songIds: [], fixed: true },
+        { name: 'No ensayado', songIds: [], fixed: true },
+        { name: 'Para ensayar', songIds: [], fixed: true }
+      ];
+
       let isDirector = false;
       let baseSongs = [];
       let songs = [];
@@ -611,6 +691,25 @@
         } catch (e) {}
       }
 
+      function ensureDefaultTabs(list) {
+        const result = Array.isArray(list) ? list.map(f => ({
+          name: f.name,
+          songIds: Array.isArray(f.songIds) ? f.songIds : [],
+          fixed: Boolean(f.fixed)
+        })) : [];
+
+        // Garantiza que siempre existan Ensayado, No ensayado y Para ensayar al principio
+        DEFAULT_TABS.slice().reverse().forEach(def => {
+          const existingIdx = result.findIndex(f => f.name.trim().toLowerCase() === def.name.toLowerCase());
+          if (existingIdx === -1) {
+            result.unshift({ name: def.name, songIds: [], fixed: true });
+          } else {
+            result[existingIdx].fixed = true;
+          }
+        });
+        return result;
+      }
+
       try {
         const parsedEdits = JSON.parse(safeGet('vdm_edits', '{}'));
         edits = (parsedEdits && typeof parsedEdits === 'object' && !Array.isArray(parsedEdits)) ? parsedEdits : {};
@@ -620,9 +719,12 @@
         customSongs = Array.isArray(parsedCustom) ? parsedCustom : [];
       } catch (e) { customSongs = []; }
       try {
-        const parsedFolders = JSON.parse(safeGet('vdm_folders', '[]'));
-        folders = Array.isArray(parsedFolders) ? parsedFolders : [];
-      } catch (e) { folders = []; }
+        const parsedFolders = JSON.parse(safeGet('vdm_folders', 'null'));
+        folders = ensureDefaultTabs(parsedFolders);
+        safeSet('vdm_folders', JSON.stringify(folders));
+      } catch (e) {
+        folders = ensureDefaultTabs([]);
+      }
       lastSyncTs = Number(safeGet('vdm_last_sync_ts', '0')) || 0;
 
       let activeFolder = 'ALL';
@@ -630,6 +732,25 @@
       let folderSet = new Set();
       let activeSong = null;
       let isCreatingSong = false;
+      let selectedAzLetter = 'ALL';
+
+      function getInitialLetter(title) {
+        const clean = (title || '')
+          .trim()
+          .replace(/^[^a-zA-ZÁÉÍÓÚÜÑáéíóúüñ0-9]+/, '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase();
+        if (!clean) return '#';
+        const ch = clean.charAt(0);
+        return /[A-ZÑ]/.test(ch) ? ch : '#';
+      }
+
+      function sortSongsAlphabetically(arr) {
+        return arr.slice().sort((a, b) =>
+          (a.title || '').localeCompare(b.title || '', 'es', { sensitivity: 'base', numeric: true })
+        );
+      }
 
       function setSyncStatusText(txt) {
         const el = document.getElementById('syncIndicator');
@@ -683,14 +804,13 @@
           }
           if (latestMaster) {
             const remoteTs = Number(latestMaster.ts) || 0;
-            const hasLocalData = folders.length > 0 || Object.keys(edits).length > 0 || customSongs.length > 0;
-            // Si es Cantante, siempre adopta la última versión del Director si remoteTs es más reciente o distinto
+            const hasLocalData = folders.some(f => f.songIds.length > 0) || Object.keys(edits).length > 0 || customSongs.length > 0;
             const shouldApply = isDirector
               ? (remoteTs > lastSyncTs || !hasLocalData)
               : (remoteTs !== lastSyncTs);
 
             if (shouldApply) {
-              folders = Array.isArray(latestMaster.folders) ? latestMaster.folders : [];
+              folders = ensureDefaultTabs(latestMaster.folders);
               edits = (latestMaster.edits && typeof latestMaster.edits === 'object') ? latestMaster.edits : {};
               customSongs = Array.isArray(latestMaster.customSongs) ? latestMaster.customSongs : [];
               lastSyncTs = remoteTs || Date.now();
@@ -704,14 +824,14 @@
               rebuildSongsList();
               setSyncStatusText('Actualizado');
               setTimeout(() => setSyncStatusText(''), 2500);
-              if (forceAlert) alert('Cancionero y carpetas actualizados automáticamente.');
+              if (forceAlert) alert('Cancionero y pestañas actualizados automáticamente.');
               return;
             } else if (isDirector && hasLocalData && lastSyncTs > remoteTs) {
               await pushDirectorStateToCloud();
               if (forceAlert) alert('Tus cambios locales más recientes se han subido a la nube.');
               return;
             }
-          } else if (isDirector && (folders.length > 0 || Object.keys(edits).length > 0 || customSongs.length > 0)) {
+          } else if (isDirector && (folders.some(f => f.songIds.length > 0) || Object.keys(edits).length > 0 || customSongs.length > 0)) {
             await pushDirectorStateToCloud();
           }
           if (!silent) {
@@ -727,7 +847,6 @@
 
       function startAutoSyncLoop() {
         if (autoSyncTimer) clearInterval(autoSyncTimer);
-        // Comprueba cada 15 segundos si el director ha guardado cambios nuevos
         autoSyncTimer = setInterval(() => {
           if (!isDirector && document.visibilityState === 'visible') {
             pullDirectorStateFromCloud(false, true);
@@ -817,7 +936,7 @@
 
       function rebuildSongsList() {
         const combined = [...baseSongs, ...customSongs];
-        songs = combined.map((s, idx) => {
+        const mapped = combined.map((s, idx) => {
           const id = String(s.id || (idx + 1));
           const ed = edits[id];
           return {
@@ -827,6 +946,7 @@
             isCustom: Boolean(s.isCustom)
           };
         });
+        songs = sortSongsAlphabetically(mapped);
         renderFolders();
         renderSongs();
         if (activeSong) {
@@ -835,15 +955,24 @@
             activeSong = updated;
             document.getElementById('detailTitle').textContent = updated.title;
             document.getElementById('detailLyrics').textContent = updated.text;
+            renderDetailTabsBadges();
           }
         }
+      }
+
+      function getTabEmoji(name) {
+        const low = (name || '').toLowerCase();
+        if (low === 'ensayado') return '✅';
+        if (low === 'no ensayado') return '⏳';
+        if (low === 'para ensayar') return '🎯';
+        return '📁';
       }
 
       function renderFolders() {
         const bar = document.getElementById('foldersBar');
         let h = `<button type="button" class="chip ${activeFolder === 'ALL' ? 'active' : ''}" data-folder="ALL">Todas (${songs.length})</button>`;
         folders.forEach((f, idx) => {
-          h += `<button type="button" class="chip ${activeFolder === idx ? 'active' : ''}" data-folder="${idx}">📁 ${f.name} (${f.songIds.length})</button>`;
+          h += `<button type="button" class="chip ${activeFolder === idx ? 'active' : ''}" data-folder="${idx}">${getTabEmoji(f.name)} ${f.name} (${f.songIds.length})</button>`;
         });
         bar.innerHTML = h;
 
@@ -852,16 +981,16 @@
           const f = folders[activeFolder];
           if (isDirector) {
             sub.innerHTML = `
-              <span>Carpeta: <strong>${f.name}</strong></span>
+              <span>Pestaña: <strong>${f.name}</strong> (${f.songIds.length})</span>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn" id="btnManageFolderSongs">Añadir / Quitar</button>
-                <button type="button" class="btn" id="btnDeleteFolder">Eliminar</button>
+                <button type="button" class="btn accent" id="btnManageFolderSongs">Meter / Quitar canciones</button>
+                ${f.fixed ? '' : '<button type="button" class="btn" id="btnDeleteFolder">Eliminar</button>'}
               </div>`;
           } else {
-            sub.innerHTML = `<span>Carpeta: <strong>${f.name}</strong> (${f.songIds.length} canciones)</span>`;
+            sub.innerHTML = `<span>Pestaña: <strong>${f.name}</strong> (${f.songIds.length} canciones)</span>`;
           }
         } else {
-          sub.innerHTML = `<span>${songs.length} canciones disponibles</span>`;
+          sub.innerHTML = `<span>Índice alfabético · ${songs.length} canciones</span>`;
         }
       }
 
@@ -871,34 +1000,151 @@
         renderSongs();
       }
 
+      function getSongTabNames(songId) {
+        return folders.filter(f => f.songIds.includes(songId)).map(f => f.name);
+      }
+
       function renderSongs() {
         const q = document.getElementById('searchInput').value.toLowerCase().trim();
         let list = songs;
         if (activeFolder !== 'ALL' && folders[activeFolder]) {
-          list = folders[activeFolder].songIds.map(id => songs.find(s => s.id === id)).filter(Boolean);
+          const inTab = folders[activeFolder].songIds.map(id => songs.find(s => s.id === id)).filter(Boolean);
+          list = sortSongsAlphabetically(inTab);
         }
         if (q) {
           list = list.filter(s => s.title.toLowerCase().includes(q) || s.text.toLowerCase().includes(q));
         }
         const cont = document.getElementById('songsContainer');
         if (!list.length) {
-          cont.innerHTML = `<div class="box"><p style="margin:0;">No hay canciones en esta vista.</p></div>`;
+          const extraMsg = (isDirector && activeFolder !== 'ALL' && folders[activeFolder])
+            ? ' Pulsa "Meter / Quitar canciones" para añadir canciones aquí.'
+            : '';
+          cont.innerHTML = `<div class="box"><p style="margin:0;">No hay canciones en esta pestaña.${extraMsg}</p></div>`;
           return;
         }
-        cont.innerHTML = list.map(s => `
-          <div class="song-item" data-song-id="${s.id}">
-            <div class="song-title">${s.title}</div>
-            ${s.isCustom ? '<span class="tag">Nueva</span>' : (edits[s.id] ? '<span class="tag">Editada</span>' : '')}
-          </div>
-        `).join('');
+
+        let html = '';
+        let currentLetter = '';
+        list.forEach(s => {
+          const letter = getInitialLetter(s.title);
+          if (letter !== currentLetter) {
+            currentLetter = letter;
+            html += `<div class="alpha-header">${currentLetter}</div>`;
+          }
+          const tabBadges = activeFolder === 'ALL'
+            ? getSongTabNames(s.id).map(t => `<span class="tag">${t}</span>`).join('')
+            : '';
+          html += `
+            <div class="song-item" data-song-id="${s.id}">
+              <div class="song-title">${s.title}</div>
+              <div class="song-tags">
+                ${tabBadges}
+                ${s.isCustom ? '<span class="tag">Nueva</span>' : (edits[s.id] ? '<span class="tag">Editada</span>' : '')}
+              </div>
+            </div>
+          `;
+        });
+        cont.innerHTML = html;
+      }
+
+      // ÍNDICE ALFABÉTICO MODAL
+      function openAlphabeticalIndex() {
+        selectedAzLetter = 'ALL';
+        renderAlphabeticalIndex();
+        openModal('indexModal');
+      }
+
+      function renderAlphabeticalIndex() {
+        const lettersSet = new Set(songs.map(s => getInitialLetter(s.title)));
+        const letters = Array.from(lettersSet).sort((a, b) => a.localeCompare(b, 'es'));
+
+        const bar = document.getElementById('azLettersBar');
+        let barHtml = `<button type="button" class="az-letter ${selectedAzLetter === 'ALL' ? 'active' : ''}" data-az="ALL">Todas (${songs.length})</button>`;
+        letters.forEach(l => {
+          barHtml += `<button type="button" class="az-letter ${selectedAzLetter === l ? 'active' : ''}" data-az="${l}">${l}</button>`;
+        });
+        bar.innerHTML = barHtml;
+
+        const filtered = selectedAzLetter === 'ALL'
+          ? songs
+          : songs.filter(s => getInitialLetter(s.title) === selectedAzLetter);
+
+        const listBox = document.getElementById('azIndexList');
+        let listHtml = '';
+        let cur = '';
+        filtered.forEach(s => {
+          const l = getInitialLetter(s.title);
+          if (l !== cur) {
+            cur = l;
+            listHtml += `<div class="alpha-header">${cur}</div>`;
+          }
+          const tabs = getSongTabNames(s.id).join(' · ');
+          listHtml += `
+            <div data-index-song-id="${s.id}" style="padding:10px 8px; border-bottom:1px solid var(--navy-border); display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;">
+              <span style="font-weight:700;">${s.title}</span>
+              ${tabs ? `<span class="tag">${tabs}</span>` : ''}
+            </div>
+          `;
+        });
+        listBox.innerHTML = listHtml || '<p style="color:var(--text-muted);">No hay canciones.</p>';
+      }
+
+      // ASIGNAR PESTAÑAS DESDE DENTRO DE UNA CANCIÓN
+      function renderDetailTabsBadges() {
+        const box = document.getElementById('detailTabsBadges');
+        if (!box || !activeSong) return;
+        const names = getSongTabNames(activeSong.id);
+        box.innerHTML = names.map(n => `<span class="tag">${getTabEmoji(n)} ${n}</span>`).join('');
+      }
+
+      function openSongTabsModal() {
+        if (!isDirector || !activeSong) return;
+        document.getElementById('songTabsModalTitle').textContent = activeSong.title;
+        const box = document.getElementById('songTabsChecklist');
+        box.innerHTML = folders.map((f, idx) => {
+          const checked = f.songIds.includes(activeSong.id);
+          return `
+            <label style="display:flex; justify-content:space-between; align-items:center; padding:11px 8px; border-bottom:1px solid var(--navy-border); cursor:pointer;">
+              <span style="display:flex; align-items:center; gap:10px; font-weight:600;">
+                <input type="checkbox" data-tab-idx="${idx}" ${checked ? 'checked' : ''} style="width:19px; height:19px; margin:0;" />
+                <span>${getTabEmoji(f.name)} ${f.name}</span>
+              </span>
+              <span style="font-size:0.78rem; color:var(--text-muted);">${f.songIds.length} canciones</span>
+            </label>
+          `;
+        }).join('');
+        openModal('songTabsModal');
+      }
+
+      function saveSongTabsModal() {
+        if (!isDirector || !activeSong) return;
+        const checks = document.querySelectorAll('#songTabsChecklist input[type="checkbox"]');
+        checks.forEach(cb => {
+          const idx = Number(cb.dataset.tabIdx);
+          if (!folders[idx]) return;
+          const hasIt = folders[idx].songIds.includes(activeSong.id);
+          if (cb.checked && !hasIt) {
+            folders[idx].songIds.push(activeSong.id);
+          } else if (!cb.checked && hasIt) {
+            folders[idx].songIds = folders[idx].songIds.filter(id => id !== activeSong.id);
+          }
+        });
+        safeSet('vdm_folders', JSON.stringify(folders));
+        renderFolders();
+        renderSongs();
+        renderDetailTabsBadges();
+        closeModal('songTabsModal');
+        pushDirectorStateToCloud();
       }
 
       function openCreateFolder() {
         if (!isDirector) return;
         editingFolderIdx = null;
         folderSet = new Set();
-        document.getElementById('folderModalTitle').textContent = 'Nueva carpeta';
-        document.getElementById('folderNameInput').value = '';
+        document.getElementById('folderModalTitle').textContent = 'Nueva pestaña';
+        const nameInput = document.getElementById('folderNameInput');
+        nameInput.value = '';
+        nameInput.disabled = false;
         document.getElementById('folderSearchInput').value = '';
         renderChecklist();
         openModal('folderModal');
@@ -908,8 +1154,10 @@
         if (!isDirector) return;
         editingFolderIdx = idx;
         folderSet = new Set(folders[idx].songIds);
-        document.getElementById('folderModalTitle').textContent = 'Añadir o quitar canciones';
-        document.getElementById('folderNameInput').value = folders[idx].name;
+        document.getElementById('folderModalTitle').textContent = 'Meter o quitar canciones';
+        const nameInput = document.getElementById('folderNameInput');
+        nameInput.value = folders[idx].name;
+        nameInput.disabled = Boolean(folders[idx].fixed);
         document.getElementById('folderSearchInput').value = '';
         renderChecklist();
         openModal('folderModal');
@@ -935,13 +1183,18 @@
       function saveFolder() {
         if (!isDirector) return;
         const name = document.getElementById('folderNameInput').value.trim();
-        if (!name) return alert('Escribe un nombre para la carpeta');
+        if (!name) return alert('Escribe un nombre para la pestaña');
         const songIds = Array.from(folderSet);
         if (editingFolderIdx !== null) {
-          folders[editingFolderIdx] = { name, songIds };
+          const isFixed = Boolean(folders[editingFolderIdx].fixed);
+          folders[editingFolderIdx] = {
+            name: isFixed ? folders[editingFolderIdx].name : name,
+            songIds,
+            fixed: isFixed
+          };
           activeFolder = editingFolderIdx;
         } else {
-          folders.push({ name, songIds });
+          folders.push({ name, songIds, fixed: false });
           activeFolder = folders.length - 1;
         }
         safeSet('vdm_folders', JSON.stringify(folders));
@@ -953,7 +1206,8 @@
 
       function deleteFolder(idx) {
         if (!isDirector) return;
-        if (!confirm('¿Eliminar esta carpeta?')) return;
+        if (folders[idx] && folders[idx].fixed) return;
+        if (!confirm('¿Eliminar esta pestaña?')) return;
         folders.splice(idx, 1);
         safeSet('vdm_folders', JSON.stringify(folders));
         activeFolder = 'ALL';
@@ -1101,6 +1355,7 @@
         if (!activeSong) return;
         setDrawMode(false);
         document.getElementById('detailTitle').textContent = activeSong.title;
+        renderDetailTabsBadges();
         document.getElementById('detailLyrics').textContent = activeSong.text;
         const detail = document.getElementById('songDetail');
         detail.scrollTop = 0;
@@ -1271,7 +1526,7 @@
       }
 
       function applySyncedData(d) {
-        folders = Array.isArray(d.folders) ? d.folders : [];
+        folders = ensureDefaultTabs(d.folders);
         edits = (d.edits && typeof d.edits === 'object') ? d.edits : {};
         customSongs = Array.isArray(d.customSongs) ? d.customSongs : [];
         safeSet('vdm_folders', JSON.stringify(folders));
@@ -1280,7 +1535,7 @@
         if (d.fontSize) applyFontSize(Number(d.fontSize));
         activeFolder = 'ALL';
         rebuildSongsList();
-        alert('¡Listo! Carpetas y canciones actualizadas.');
+        alert('¡Listo! Pestañas y canciones actualizadas.');
       }
 
       function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1301,6 +1556,20 @@
 
         const closeBtn = target.closest('[data-close]');
         if (closeBtn) { closeModal(closeBtn.dataset.close); return; }
+
+        const azBtn = target.closest('.az-letter');
+        if (azBtn) {
+          selectedAzLetter = azBtn.dataset.az;
+          renderAlphabeticalIndex();
+          return;
+        }
+
+        const idxSong = target.closest('[data-index-song-id]');
+        if (idxSong) {
+          closeModal('indexModal');
+          openSong(idxSong.dataset.indexSongId);
+          return;
+        }
 
         const penBtn = target.closest('.pen-color');
         if (penBtn) {
@@ -1340,6 +1609,8 @@
           case 'btnSwitchRole': closeModal('colorModal'); openRoleGate(); break;
           case 'btnForceDirectorSync': pullDirectorStateFromCloud(true, false); break;
           case 'btnOpenColor': openModal('colorModal'); break;
+          case 'btnOpenIndex':
+          case 'navIndex': openAlphabeticalIndex(); break;
           case 'navAll': selectFolder('ALL'); break;
           case 'navNewSong': openNewSong(); break;
           case 'navNewFolder': openCreateFolder(); break;
@@ -1354,6 +1625,8 @@
           case 'btnToggleDraw': setDrawMode(!drawMode); break;
           case 'btnFontDown': changeFont(-2); break;
           case 'btnFontUp': changeFont(2); break;
+          case 'btnSongTabs': openSongTabsModal(); break;
+          case 'btnSaveSongTabs': saveSongTabsModal(); break;
           case 'btnEditSong': openEditSong(); break;
           case 'btnSongCode':
             openModal('syncModal');
