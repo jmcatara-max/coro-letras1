@@ -666,8 +666,7 @@
           const resp = await fetch(DIRECTOR_MASTER_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const rawText = await resp.text();
-          const lines = rawText.trim().split('
-').filter(Boolean);
+          const lines = rawText.trim().split('\n').filter(Boolean);
           let latestMaster = null;
           for (let i = lines.length - 1; i >= 0; i--) {
             try {
@@ -717,7 +716,6 @@
 
       function applyRole(directorMode) {
         isDirector = directorMode;
-        safeSet('vdm_saved_role', isDirector ? 'director' : 'singer');
         document.body.classList.toggle('is-director', isDirector);
         document.getElementById('roleBadge').textContent = isDirector ? 'Director' : 'Cantante';
         document.getElementById('roleGate').style.display = 'none';
@@ -1222,8 +1220,7 @@
           const resp = await fetch(RELAY_BASE + code + '/json?poll=1&since=all', { cache: 'no-store' });
           if (!resp.ok) throw new Error('No encontrado');
           const text = await resp.text();
-          const lines = text.trim().split('
-').filter(Boolean);
+          const lines = text.trim().split('\n').filter(Boolean);
           let payload = null;
           for (let i = lines.length - 1; i >= 0; i--) {
             try {
@@ -1270,6 +1267,8 @@
           document.getElementById('pinError').textContent = 'Código incorrecto.';
         }
       }
+
+      document.addEventListener('touchstart', function() {}, { passive: true });
 
       document.addEventListener('click', function(e) {
         const target = e.target;
@@ -1397,11 +1396,6 @@
       if (savedFont) applyFontSize(savedFont);
       initThemeAndFont();
       loadSongsNow();
-
-      const savedRole = safeGet('vdm_saved_role', '');
-      if (savedRole === 'director') {
-        applyRole(true);
-      }
     })();
   </script>
 </body>
