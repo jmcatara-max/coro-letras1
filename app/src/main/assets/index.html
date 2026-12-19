@@ -1329,6 +1329,46 @@
         });
       }
 
+      // Lee el payload JSON de un evento de ntfy (tanto texto inline como archivo adjunto si supera 4KB)
+      async function extractNtfyPayload(evt, expectedType) {
+        if (!evt) return null;
+        if (evt.message && evt.message.includes(expectedType)) {
+          try {
+            const parsed = JSON.parse(evt.message);
+            if (parsed && parsed.type === expectedType) return parsed;
+          } catch (e) {}
+        }
+        if (evt.attachment && evt.attachment.url) {
+          try {
+            const attResp = await fetch(evt.attachment.url, { cache: 'no-store' });
+            if (attResp.ok) {
+              const attText = await attResp.text();
+              if (attText && attText.includes(expectedType)) {
+                const parsed = JSON.parse(attText);
+                if (parsed && parsed.type === expectedType) return parsed;
+              }
+            }
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      // Obtiene el último estado maestro guardado en la nube
+      async function fetchLatestMasterFromCloud() {
+        const resp = await fetch(DIRECTOR_MASTER_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const rawText = await resp.text();
+        const lines = rawText.trim().split('\n').filter(Boolean);
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try {
+            const evt = JSON.parse(lines[i]);
+            const parsed = await extractNtfyPayload(evt, 'VDM_DIRECTOR_MASTER');
+            if (parsed) return parsed;
+          } catch (e) {}
+        }
+        return null;
+      }
+
       // Republish active 3-digit codes so they never expire after 24h
       async function keepActiveCodesAlive() {
         if (!isDirector || !activeCodes.length) return;
@@ -1339,7 +1379,7 @@
             await fetch(RELAY_BASE + code, {
               method: 'POST',
               body: payload,
-              headers: { 'Title': 'VDM-' + code }
+              headers: { 'Title': 'VDM-' + code, 'Content-Type': 'application/json' }
             });
           } catch (e) {}
         }
@@ -1356,14 +1396,16 @@
           folders: folders,
           edits: edits,
           customSongs: customSongs,
-          activeCodes: activeCodes
+          deletedSongIds: deletedSongIds,
+          activeCodes: activeCodes,
+          fontSize: getFontSize()
         });
         try {
           setSyncStatusText('Guardando...');
           await fetch(DIRECTOR_MASTER_TOPIC, {
             method: 'POST',
             body: payload,
-            headers: { 'Title': 'VDM-2208-SYNC' }
+            headers: { 'Title': 'VDM-2208-SYNC', 'Content-Type': 'application/json' }
           });
           setSyncStatusText('Sincronizado');
           keepActiveCodesAlive();
@@ -1377,23 +1419,7 @@
         if (!autoSyncEnabled && !forceAlert) return;
         try {
           if (forceAlert) setSyncStatusText('Actualizando...');
-          const resp = await fetch(DIRECTOR_MASTER_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const rawText = await resp.text();
-          const lines = rawText.trim().split('\n').filter(Boolean);
-          let latestMaster = null;
-          for (let i = lines.length - 1; i >= 0; i--) {
-            try {
-              const evt = JSON.parse(lines[i]);
-              if (evt && evt.message && evt.message.includes('VDM_DIRECTOR_MASTER')) {
-                const parsed = JSON.parse(evt.message);
-                if (parsed && parsed.type === 'VDM_DIRECTOR_MASTER') {
-                  latestMaster = parsed;
-                  break;
-                }
-              }
-            } catch (e) {}
-          }
+          const latestMaster = await fetchLatestMasterFromCloud();
           if (latestMaster) {
             const remoteTs = Number(latestMaster.ts) || 0;
             const hasLocalData = folders.length > 0 || Object.keys(edits).length > 0 || customSongs.length > 0;
@@ -2225,20 +2251,30 @@
           if (resp.ok) {
             const text = await resp.text();
             const lines = text.trim().split('\n').filter(Boolean);
-            let payload = null;
             for (let i = lines.length - 1; i >= 0; i--) {
               try {
                 const evt = JSON.parse(lines[i]);
-                if (evt && evt.message && evt.message.includes('VDM_FULL_APP')) {
-                  payload = JSON.parse(evt.message);
-                  break;
+                const payload = await extractNtfyPayload(evt, 'VDM_FULL_APP');
+                if (payload) {
+                  statusEl.textContent = '';
+                  input.value = '';
+                  applySyncedData(payload);
+                  return;
                 }
               } catch (e) {}
             }
-            if (payload) {
+          }
+        } catch (e) {}
+
+        // Respaldo: si descargaste la app después o el código directo expiró, busca en la nube maestra del Director
+        try {
+          const latestMaster = await fetchLatestMasterFromCloud();
+          if (latestMaster) {
+            const codes = Array.isArray(latestMaster.activeCodes) ? latestMaster.activeCodes.map(String) : [];
+            if (codes.includes(code) || latestMaster.folders || latestMaster.edits) {
               statusEl.textContent = '';
               input.value = '';
-              applySyncedData(payload);
+              applySyncedData(latestMaster);
               return;
             }
           }
