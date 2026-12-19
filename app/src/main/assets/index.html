@@ -38,13 +38,13 @@
       <span class="icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg></span><span>Carpetas</span>
     </button>
     <button type="button" class="drawer-item" data-tab="codigo">
-      <span class="icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg></span><span>Código y Enlace</span>
+      <span class="icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg></span><span>Código 3 cifras</span>
     </button>
     <button type="button" class="drawer-item" data-tab="ajustes">
       <span class="icon"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Ajustes</span>
     </button>
     <div class="drawer-footer">
-      <div id="drawerSyncStatus">Código y Enlace · Manual</div>
+      <div id="drawerSyncStatus">Código 3 cifras · Manual</div>
     </div>
   </nav>
   <header>
@@ -86,33 +86,18 @@
     </section>
     <section id="tab-codigo" class="tab-view">
       <div class="section-header">
-        <h2>Código y Enlace infinito</h2>
+        <h2>Código de 3 cifras</h2>
       </div>
       <div class="box director-only-block">
-        <h4>1. Enlace infinito (No caduca nunca)</h4>
-        <p>El enlace lleva las carpetas y canciones dentro. Envíalo por WhatsApp y al abrirlo se les actualiza solo.</p>
-        <button type="button" class="btn accent" style="width:100%;" id="btnGenerateInfiniteLink">Guardar versión y generar enlace</button>
-        <div id="linkDisplayBox" style="display:none;"></div>
-      </div>
-      <div class="box">
-        <h4>Aplicar enlace recibido</h4>
-        <textarea id="pasteLinkInput" rows="2" placeholder="Pega aquí el enlace completo..." style="margin-bottom:8px; font-size:0.82rem;"></textarea>
-        <button type="button" class="btn accent" style="width:100%;" id="btnApplyPasteLink">Aplicar versión del enlace</button>
-        <div id="pasteLinkStatus" style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;"></div>
-      </div>
-      <div class="box">
-        <h4>Historial de versiones (Avanzar / Retroceder)</h4>
-        <div id="linkHistoryList"></div>
-      </div>
-      <div class="box director-only-block">
-        <h4>2. Generar código de 3 cifras permanente</h4>
-        <p>Cada código guarda una foto exacta de las carpetas y canciones de este momento.</p>
+        <h4>Generar código de 3 cifras permanente</h4>
+        <p>Guarda y sincroniza <strong>toda la app</strong> (carpetas, orden, iconos/fotos, canciones nuevas, editadas, eliminadas y anotaciones a lápiz). No incluye ajustes personales como color, tema o tamaño de letra.</p>
         <button type="button" class="btn accent" style="width:100%;" id="btnGenerateCode">Guardar versión y generar código</button>
         <div id="codeDisplayBox" style="display:none;"></div>
         <div id="activeCodesList" style="margin-top:12px;"></div>
       </div>
       <div class="box">
         <h4>Aplicar versión por código de 3 cifras</h4>
+        <p>Introduce el código que te ha dado el director para actualizar tus carpetas, canciones y anotaciones.</p>
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="tel" maxlength="3" inputmode="numeric" id="threeDigitInput" placeholder="Ej: 482" style="margin-bottom:0; font-size:1.35rem; font-weight:800; text-align:center; letter-spacing:0.25em;" />
           <button type="button" class="btn accent" id="btnApplyThreeDigit" style="padding:11px 16px; white-space:nowrap;">Aplicar</button>
@@ -405,6 +390,41 @@ const dEl = document.getElementById('drawerSyncStatus');
 if (dEl && txt) dEl.textContent = txt;
 }
 }
+function getAllDrawings() {
+const out = {};
+try {
+if (typeof window !== 'undefined' && window.localStorage) {
+for (let i = 0; i < window.localStorage.length; i++) {
+const k = window.localStorage.key(i);
+if (k && k.startsWith('vdm_draw_')) {
+const raw = window.localStorage.getItem(k);
+if (raw && raw !== '[]') out[k.slice(9)] = JSON.parse(raw);
+}
+}
+}
+} catch (e) {}
+return out;
+}
+function applyAllDrawings(drawingsObj) {
+if (!drawingsObj || typeof drawingsObj !== 'object') return;
+try {
+if (typeof window !== 'undefined' && window.localStorage) {
+const toRemove = [];
+for (let i = 0; i < window.localStorage.length; i++) {
+const k = window.localStorage.key(i);
+if (k && k.startsWith('vdm_draw_')) toRemove.push(k);
+}
+toRemove.forEach(k => {
+window.localStorage.removeItem(k);
+delete memoryStore[k];
+});
+}
+Object.keys(drawingsObj).forEach(songId => {
+safeSet('vdm_draw_' + songId, JSON.stringify(drawingsObj[songId]));
+});
+if (activeSong) loadSongDrawings(activeSong.id);
+} catch (e) {}
+}
 function buildFullPayload(tsOverride) {
 return JSON.stringify({
 type: 'VDM_FULL_APP',
@@ -414,7 +434,7 @@ edits: edits,
 customSongs: customSongs,
 deletedSongIds: deletedSongIds,
 activeCodes: activeCodes,
-fontSize: getFontSize()
+drawings: getAllDrawings()
 });
 }
 async function extractNtfyPayload(evt, expectedType) {
@@ -459,11 +479,7 @@ const payload = buildFullPayload(Date.now());
 for (const code of activeCodes) {
 try {
 safeSet('vdm_pin_cache_' + code, payload);
-await fetch(RELAY_BASE + code, {
-method: 'POST',
-body: payload,
-headers: { 'Title': 'VDM-' + code, 'Content-Type': 'application/json' }
-});
+await postPayloadNoPreflight(RELAY_BASE + code, payload);
 } catch (e) {}
 }
 }
@@ -480,15 +496,11 @@ edits: edits,
 customSongs: customSongs,
 deletedSongIds: deletedSongIds,
 activeCodes: activeCodes,
-fontSize: getFontSize()
+drawings: getAllDrawings()
 });
 try {
 setSyncStatusText('Guardando...');
-await fetch(DIRECTOR_MASTER_TOPIC, {
-method: 'POST',
-body: payload,
-headers: { 'Title': 'VDM-2208-SYNC', 'Content-Type': 'application/json' }
-});
+await postPayloadNoPreflight(DIRECTOR_MASTER_TOPIC, payload);
 setSyncStatusText('Sincronizado');
 keepActiveCodesAlive();
 setTimeout(() => setSyncStatusText(''), 2500);
@@ -515,6 +527,9 @@ safeSet('vdm_deleted_songs', JSON.stringify(deletedSongIds));
 if (Array.isArray(latestMaster.activeCodes)) {
 activeCodes = Array.from(new Set([...activeCodes, ...latestMaster.activeCodes]));
 safeSet('vdm_active_codes', JSON.stringify(activeCodes));
+}
+if (latestMaster.drawings && typeof latestMaster.drawings === 'object') {
+applyAllDrawings(latestMaster.drawings);
 }
 lastSyncTs = remoteTs || Date.now();
 safeSet('vdm_folders', JSON.stringify(folders));
@@ -1239,6 +1254,23 @@ ${meta ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px
 </div>`;
 }).join('');
 }
+async function postPayloadNoPreflight(url, bodyStr) {
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 15000);
+try {
+const resp = await fetch(url, {
+method: 'POST',
+body: bodyStr,
+cache: 'no-store',
+signal: controller.signal
+});
+clearTimeout(timeoutId);
+return resp;
+} catch (err) {
+clearTimeout(timeoutId);
+throw err;
+}
+}
 async function generateAndPublishThreeDigitCode() {
 if (!isDirector) return;
 const code = String(Math.floor(100 + Math.random() * 900));
@@ -1255,22 +1287,28 @@ box.innerHTML = `
 <div class="pin-code-card">
 <div style="font-size:0.8rem; color:var(--text-muted);">Dicta este código de 3 cifras al coro:</div>
 <div class="pin-code-digits">${code}</div>
-<div id="pinPublishStatus" style="font-size:0.78rem; color:var(--text-muted);">Subiendo datos al código ${code}...</div>
+<div id="pinPublishStatus" style="font-size:0.78rem; color:var(--text-muted);">Subiendo datos al código ${code} (Wi-Fi o datos móviles)...</div>
 </div>`;
 renderActiveCodes();
+let lastErr = null;
+for (let attempt = 1; attempt <= 2; attempt++) {
 try {
-const resp = await fetch(RELAY_BASE + code, {
-method: 'POST',
-body: fullStr,
-headers: { 'Title': 'VDM-' + code }
-});
-if (!resp.ok) throw new Error('Error de red');
+const resp = await postPayloadNoPreflight(RELAY_BASE + code, fullStr);
+if (!resp.ok) throw new Error('HTTP ' + resp.status);
 const statusEl = document.getElementById('pinPublishStatus');
-if (statusEl) statusEl.textContent = '✓ Código ' + code + ' activo y renovable automáticamente.';
+if (statusEl) statusEl.textContent = '✓ Código ' + code + ' activo y listo (Wi-Fi o datos móviles).';
 pushDirectorStateToCloud();
+return;
 } catch (e) {
+lastErr = e;
+}
+}
 const statusEl = document.getElementById('pinPublishStatus');
-if (statusEl) statusEl.textContent = 'Sin conexión a internet. Se publicará al reconectar.';
+if (statusEl) {
+const reason = (lastErr && lastErr.name === 'AbortError')
+? 'La red tardó demasiado en responder.'
+: (lastErr && lastErr.message ? lastErr.message : 'No se pudo conectar con el servidor.');
+statusEl.textContent = 'Guardado en este móvil. No se pudo subir (' + reason + '). Reintenta cuando la señal esté estable.';
 }
 }
 async function receiveByThreeDigitCode() {
@@ -1340,14 +1378,16 @@ if (Array.isArray(d.deletedSongIds)) {
 deletedSongIds = d.deletedSongIds;
 safeSet('vdm_deleted_songs', JSON.stringify(deletedSongIds));
 }
+if (d.drawings && typeof d.drawings === 'object') {
+applyAllDrawings(d.drawings);
+}
 safeSet('vdm_folders', JSON.stringify(folders));
 safeSet('vdm_edits', JSON.stringify(edits));
 safeSet('vdm_custom_songs', JSON.stringify(customSongs));
-if (d.fontSize) applyFontSize(Number(d.fontSize));
 activeFolder = 'ALL';
 rebuildSongsList();
 switchTab('inicio');
-alert('¡Listo! Carpetas y canciones actualizadas.');
+alert('¡Listo! Carpetas, canciones y anotaciones actualizadas.');
 }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -1419,28 +1459,6 @@ folderOrderIds.push(addSong.dataset.addId);
 renderFolderSongEditor();
 }
 return;
-}
-const restVer = target.closest('[data-restore-version]');
-if (restVer) {
-  const v = versionHistory.find(x => x.id === restVer.dataset.restoreVersion);
-  if (v && v.data) applySyncedData(v.data);
-  return;
-}
-const copyVer = target.closest('[data-copy-version-link]');
-if (copyVer) {
-  const v = versionHistory.find(x => x.id === copyVer.dataset.copyVersionLink);
-  if (v && v.link) {
-    navigator.clipboard && navigator.clipboard.writeText(v.link).catch(()=>{});
-    alert('Enlace copiado al portapapeles.');
-  }
-  return;
-}
-const delVer = target.closest('[data-del-version]');
-if (delVer) {
-  versionHistory = versionHistory.filter(x => x.id !== delVer.dataset.delVersion);
-  safeSet('vdm_version_history', JSON.stringify(versionHistory));
-  renderVersionHistory();
-  return;
 }
 const restoreCodeBtn = target.closest('[data-restore-code]');
 if (restoreCodeBtn) {
@@ -1547,26 +1565,6 @@ case 'btnScrollTop':
 document.getElementById('songDetail').scrollTo({ top: 0, behavior: 'smooth' });
 break;
 
-case 'btnGenerateInfiniteLink': createAndShowInfiniteLink(); break;
-case 'btnApplyPasteLink': applyLinkInput(); break;
-case 'btnCopyGeneratedLink': {
-  const ta = document.getElementById('generatedLinkText');
-  if (ta) {
-    ta.select();
-    navigator.clipboard && navigator.clipboard.writeText(ta.value).catch(()=>{});
-    document.execCommand && document.execCommand('copy');
-    const st = document.getElementById('linkCopyStatus');
-    if (st) st.textContent = '✓ Enlace copiado.';
-  }
-  break;
-}
-case 'btnShareGeneratedLink': {
-  const ta = document.getElementById('generatedLinkText');
-  if (ta) {
-    window.open('https://wa.me/?text=' + encodeURIComponent('Abre este enlace para actualizar el cancionero Voces de Magdala:\n' + ta.value), '_blank');
-  }
-  break;
-}
 case 'btnGenerateCode': generateAndPublishThreeDigitCode(); break;
 case 'btnApplyThreeDigit': receiveByThreeDigitCode(); break;
 case 'btnSaveFolder': saveFolder(); break;
@@ -1704,161 +1702,9 @@ if (document.getElementById('songDetail').style.display === 'block') { closeSong
 return false;
 };
 
-// Pon aquí la dirección real https:// donde esté subida la web (por ejemplo, tu GitHub Pages)
-const PUBLIC_APP_URL = 'https://TU-USUARIO.github.io/coro-letras1/index.html';
-
-function encodeStateToLink(payloadObj) {
-  const jsonStr = JSON.stringify(payloadObj);
-  const bytes = new TextEncoder().encode(jsonStr);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const currentBase = window.location.href.split('#')[0];
-  const baseUrl = /^https?:\/\//i.test(currentBase) && !/localhost|127\.0\.0\.1/i.test(currentBase)
-    ? currentBase
-    : PUBLIC_APP_URL;
-  return baseUrl + '#v=' + b64;
-}
-function decodeStateFromLink(rawInput) {
-  let str = String(rawInput || '').trim();
-  if (!str) return null;
-  const hashIdx = str.indexOf('#v=');
-  if (hashIdx !== -1) str = str.slice(hashIdx + 3);
-  else if (str.startsWith('v=')) str = str.slice(2);
-  str = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (str.length % 4) str += '=';
-  const bin = atob(str);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const jsonStr = new TextDecoder().decode(bytes);
-  return JSON.parse(jsonStr);
-}
-let versionHistory = [];
-try {
-  const vh = JSON.parse(safeGet('vdm_version_history', '[]'));
-  versionHistory = Array.isArray(vh) ? vh : [];
-} catch (e) { versionHistory = []; }
-
-function saveVersionSnapshot(label, payloadObj) {
-  const ts = payloadObj.ts || Date.now();
-  const link = encodeStateToLink(payloadObj);
-  const entry = {
-    id: 'v-' + ts,
-    ts: ts,
-    label: label || ('Versión ' + new Date(ts).toLocaleString('es-ES')),
-    link: link,
-    data: payloadObj
-  };
-  versionHistory.unshift(entry);
-  if (versionHistory.length > 25) versionHistory = versionHistory.slice(0, 25);
-  safeSet('vdm_version_history', JSON.stringify(versionHistory));
-  renderVersionHistory();
-  return entry;
-}
-
-function renderVersionHistory() {
-  const box = document.getElementById('linkHistoryList');
-  if (!box) return;
-  if (!versionHistory.length) {
-    box.innerHTML = '<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">Aún no hay enlaces/versiones guardadas.</div>';
-    return;
-  }
-  box.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">Historial de versiones (enlaces infinitos — pulsa <strong>Ir a versión</strong> para avanzar o retroceder):</div>' +
-    versionHistory.map((v, idx) => {
-      const d = new Date(v.ts);
-      const fecha = d.toLocaleDateString('es-ES') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-      return `
-      <div class="active-code-pill" style="gap:8px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:140px;">
-          <strong style="color:var(--accent); font-size:0.9rem;">${escapeHtml(v.label)}</strong>
-          ${idx === 0 ? '<span class="tag" style="margin-left:6px;">Última</span>' : ''}
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${fecha}</div>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn sm accent" data-restore-version="${v.id}">Ir a versión</button>
-          <button type="button" class="btn sm" data-copy-version-link="${v.id}">Copiar enlace</button>
-          <button type="button" class="btn sm danger" data-del-version="${v.id}">Quitar</button>
-        </div>
-      </div>`;
-    }).join('');
-}
-
-function createAndShowInfiniteLink() {
-  const payload = JSON.parse(buildFullPayload(Date.now()));
-  const d = new Date(payload.ts);
-  const label = 'Versión ' + d.toLocaleDateString('es-ES') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-  const entry = saveVersionSnapshot(label, payload);
-  const box = document.getElementById('linkDisplayBox');
-  if (box) {
-    box.style.display = 'block';
-    box.innerHTML = `
-      <div class="pin-code-card" style="text-align:left;">
-        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">Enlace infinito creado (no caduca nunca, funciona aunque pasen años):</div>
-        <textarea readonly id="generatedLinkText" rows="3" style="font-size:0.75rem; font-family:monospace; margin-bottom:8px;">${escapeHtml(entry.link)}</textarea>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn accent sm" id="btnCopyGeneratedLink" style="flex:1;">Copiar enlace</button>
-          <button type="button" class="btn sm" id="btnShareGeneratedLink" style="flex:1;">Enviar por WhatsApp</button>
-        </div>
-        <div id="linkCopyStatus" style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;"></div>
-      </div>`;
-  }
-}
-
-function applyLinkInput() {
-  const input = document.getElementById('pasteLinkInput');
-  const statusEl = document.getElementById('pasteLinkStatus');
-  if (!input || !statusEl) return;
-  try {
-    const data = decodeStateFromLink(input.value);
-    if (!data || (!data.folders && !data.edits && !data.customSongs)) {
-      statusEl.textContent = 'Ese enlace no parece válido.';
-      return;
-    }
-    const d = new Date(data.ts || Date.now());
-    const label = 'Enlace recibido ' + d.toLocaleDateString('es-ES') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-    saveVersionSnapshot(label, data);
-    applySyncedData(data);
-    input.value = '';
-    statusEl.textContent = 'Versión aplicada y guardada en tu historial.';
-  } catch (e) {
-    statusEl.textContent = 'No se pudo leer el enlace. Asegúrate de copiarlo entero.';
-  }
-}
-
-function checkUrlHashOnStartup() {
-  if (window.location.hash && window.location.hash.includes('#v=')) {
-    const rawHash = window.location.hash;
-    try {
-      const data = decodeStateFromLink(rawHash);
-      if (data && (data.folders || data.edits || data.customSongs)) {
-        const d = new Date(data.ts || Date.now());
-        saveVersionSnapshot(
-          'Enlace abierto ' + d.toLocaleDateString('es-ES') + ' ' +
-          String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'),
-          data
-        );
-        applySyncedData(data);
-        history.replaceState(null, '', window.location.href.split('#')[0]);
-
-        // Si se abre en el navegador en Android, intenta abrir la app instalada automáticamente
-        const isAndroid = /android/i.test(navigator.userAgent);
-        if (isAndroid && !window.handleAndroidBack) {
-          const packageName = 'com.vocesdemagdala.app'; // Cambia esto por el applicationId de tu APK
-          const intentUrl = 'intent://sync' + rawHash +
-            '#Intent;scheme=vdm;package=' + packageName +
-            ';S.browser_fallback_url=' + encodeURIComponent(window.location.href) + ';end';
-          window.location.href = intentUrl;
-        }
-      }
-    } catch (e) {}
-  }
-}
-
 initThemeAndFont();
 loadSongsNow();
 applyRole(safeGet('vdm_saved_role', 'singer') === 'director');
-renderVersionHistory();
-checkUrlHashOnStartup();
 })();</script>
 </body>
 </html>
