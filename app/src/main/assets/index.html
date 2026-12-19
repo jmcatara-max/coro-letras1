@@ -44,7 +44,7 @@
       <span class="icon"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Ajustes</span>
     </button>
     <div class="drawer-footer">
-      <div id="drawerSyncStatus">Sincronización automática activa</div>
+      <div id="drawerSyncStatus">Código permanente · Manual</div>
     </div>
   </nav>
   <header>
@@ -89,18 +89,18 @@
         <h2>Código de 3 cifras</h2>
       </div>
       <div class="box director-only-block">
-        <h4>Generar código permanente (Sin caducidad 24h)</h4>
-        <p>Los códigos se guardan y se <strong>renuevan automáticamente en la nube</strong> cada vez que abres la app en modo Director, para que no caduquen a las 24 horas y todos los dispositivos se actualicen solos.</p>
-        <button type="button" class="btn accent" style="width:100%;" id="btnGenerateCode">Generar nuevo código de 3 cifras</button>
+        <h4>Generar código permanente (Sin caducidad)</h4>
+        <p>Cada código guarda una <strong>foto exacta (versión)</strong> de las carpetas y canciones de este momento y se guarda para siempre en este dispositivo. Puedes avanzar o retroceder a cualquier versión cuando quieras.</p>
+        <button type="button" class="btn accent" style="width:100%;" id="btnGenerateCode">Guardar versión y generar código</button>
         <div id="codeDisplayBox" style="display:none;"></div>
         <div id="activeCodesList" style="margin-top:12px;"></div>
       </div>
       <div class="box">
-        <h4>Recibir canciones y carpetas</h4>
-        <p>Introduce el código de 3 cifras que te indique el director:</p>
+        <h4>Aplicar o volver a una versión por código</h4>
+        <p>Introduce el código de 3 cifras para cargar esa versión (sirve tanto para <strong>actualizar</strong> como para <strong>retroceder</strong> a una versión anterior):</p>
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="tel" maxlength="3" inputmode="numeric" id="threeDigitInput" placeholder="Ej: 482" style="margin-bottom:0; font-size:1.35rem; font-weight:800; text-align:center; letter-spacing:0.25em;" />
-          <button type="button" class="btn accent" id="btnApplyThreeDigit" style="padding:11px 16px; white-space:nowrap;">Actualizar</button>
+          <button type="button" class="btn accent" id="btnApplyThreeDigit" style="padding:11px 16px; white-space:nowrap;">Aplicar versión</button>
         </div>
         <div id="threeDigitStatus" style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;"></div>
       </div>
@@ -150,16 +150,10 @@
         </div>
       </div>
       <div class="box">
-        <h4>Sincronización automática en la nube</h4>
-        <div class="toggle-row">
-          <div>
-            <div style="font-weight:600; font-size:0.9rem;">Actualización automática</div>
-            <div style="font-size:0.78rem; color:var(--text-muted);">Actualiza carpetas y canciones automáticamente cada vez que abres la app</div>
-          </div>
-          <input type="checkbox" id="toggleAutoSync" checked style="width:20px; height:20px;" />
-        </div>
-        <div id="lastSyncTimeLabel" style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Última actualización: —</div>
-        <button type="button" class="btn accent" style="width:100%; margin-top:8px;" id="btnForceDirectorSync">Sincronizar ahora en todos los dispositivos</button>
+        <h4>Sincronización manual por código</h4>
+        <p>La sincronización automática está desactivada. Todo se controla desde <strong>Código 3 cifras</strong>, donde puedes aplicar un código permanente o volver a una versión anterior en cualquier momento.</p>
+        <input type="checkbox" id="toggleAutoSync" style="display:none;" />
+        <div id="lastSyncTimeLabel" style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Modo manual activo</div>
       </div>
       <div class="box">
         <h4>Copia de seguridad</h4>
@@ -354,7 +348,7 @@ const parsedCodes = JSON.parse(safeGet('vdm_active_codes', '[]'));
 activeCodes = Array.isArray(parsedCodes) ? parsedCodes : [];
 } catch (e) { activeCodes = []; }
 lastSyncTs = Number(safeGet('vdm_last_sync_ts', '0')) || 0;
-autoSyncEnabled = safeGet('vdm_auto_sync', '1') !== '0';
+autoSyncEnabled = false;
 let activeFolder = 'ALL';
 let editingFolderIdx = null;
 let folderOrderIds = [];
@@ -535,14 +529,7 @@ setSyncStatusText('');
 if (forceAlert) alert('No se pudo conectar con la nube. Revisa tu conexión a internet.');
 }
 }
-function startAutoSyncLoop() {
-if (autoSyncTimer) clearInterval(autoSyncTimer);
-autoSyncTimer = setInterval(() => {
-if (autoSyncEnabled && document.visibilityState === 'visible') {
-pullDirectorStateFromCloud(false);
-}
-}, 8000);
-}
+function startAutoSyncLoop() { if (autoSyncTimer) clearInterval(autoSyncTimer); }
 function openDrawer() {
 document.getElementById('navDrawer').classList.add('open');
 document.getElementById('drawerBackdrop').classList.add('open');
@@ -573,7 +560,6 @@ renderFolders();
 renderFoldersGrid();
 renderSongs();
 renderActiveCodes();
-pullDirectorStateFromCloud(false);
 if (isDirector) keepActiveCodesAlive();
 startAutoSyncLoop();
 }
@@ -1208,15 +1194,35 @@ function renderActiveCodes() {
 const box = document.getElementById('activeCodesList');
 if (!box) return;
 if (!activeCodes.length) {
-box.innerHTML = '';
+box.innerHTML = '<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">Aún no hay versiones guardadas. Pulsa el botón de arriba para crear tu primer código permanente.</div>';
 return;
 }
-box.innerHTML = `<div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Códigos activos (renovación automática infinita):</div>` +
-activeCodes.map(c => `
-<div class="active-code-pill">
-<strong style="letter-spacing:0.2em; color:var(--accent); font-family:monospace;">${c}</strong>
+box.innerHTML = `<div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">Versiones guardadas (permanentes — pulsa <strong>Restaurar</strong> para volver a cualquiera):</div>` +
+activeCodes.map((c, idx) => {
+let meta = '';
+try {
+const raw = safeGet('vdm_pin_cache_' + c, '');
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed && parsed.ts) {
+const d = new Date(parsed.ts);
+meta = d.toLocaleDateString('es-ES') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+}
+} catch(e) {}
+return `
+<div class="active-code-pill" style="gap:8px; flex-wrap:wrap;">
+<div>
+<strong style="letter-spacing:0.2em; color:var(--accent); font-family:monospace; font-size:1.05rem;">${c}</strong>
+${idx === 0 ? '<span class="tag" style="margin-left:6px;">Última</span>' : ''}
+${meta ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Guardada: ${meta}</div>` : ''}
+</div>
+<div style="display:flex; gap:6px;">
+<button type="button" class="btn sm accent" data-restore-code="${c}">Restaurar</button>
 <button type="button" class="btn sm danger" data-remove-code="${c}">Quitar</button>
-</div>`).join('');
+</div>
+</div>`;
+}).join('');
 }
 async function generateAndPublishThreeDigitCode() {
 if (!isDirector) return;
@@ -1260,7 +1266,17 @@ if (!/^\d{3}$/.test(code)) {
 statusEl.textContent = 'Escribe exactamente 3 números (ej: 482).';
 return;
 }
-statusEl.textContent = 'Descargando canciones con el código ' + code + '...';
+const localCachedFirst = safeGet('vdm_pin_cache_' + code, '');
+if (localCachedFirst) {
+try {
+const parsed = JSON.parse(localCachedFirst);
+statusEl.textContent = '';
+input.value = '';
+applySyncedData(parsed);
+return;
+} catch(e) {}
+}
+statusEl.textContent = 'Buscando versión del código ' + code + '...';
 try {
 const resp = await fetch(RELAY_BASE + code + '/json?poll=1&since=all', { cache: 'no-store' });
 if (resp.ok) {
@@ -1386,6 +1402,20 @@ if (addSong) {
 if (!folderOrderIds.includes(addSong.dataset.addId)) {
 folderOrderIds.push(addSong.dataset.addId);
 renderFolderSongEditor();
+}
+return;
+}
+const restoreCodeBtn = target.closest('[data-restore-code]');
+if (restoreCodeBtn) {
+const code = restoreCodeBtn.dataset.restoreCode;
+const raw = safeGet('vdm_pin_cache_' + code, '');
+if (raw) {
+try {
+applySyncedData(JSON.parse(raw));
+} catch(e) { alert('No se pudo restaurar el código ' + code); }
+} else {
+document.getElementById('threeDigitInput').value = code;
+receiveByThreeDigitCode();
 }
 return;
 }
@@ -1555,7 +1585,6 @@ e.target.value = '';
 });
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'visible') {
-pullDirectorStateFromCloud(false);
 if (safeGet('vdm_wakelock', '0') === '1') setWakeLock(true);
 }
 });
@@ -1605,10 +1634,8 @@ if (btnTop) btnTop.classList.toggle('show', detailEl.scrollTop > 220);
 }, { passive: true });
 }
 window.addEventListener('pageshow', () => {
-pullDirectorStateFromCloud(false);
 });
 window.addEventListener('online', () => {
-pullDirectorStateFromCloud(false);
 if (isDirector) keepActiveCodesAlive();
 });
 window.handleAndroidBack = function() {
@@ -1620,7 +1647,6 @@ return false;
 };
 initThemeAndFont();
 loadSongsNow();
-pullDirectorStateFromCloud(false);
 applyRole(safeGet('vdm_saved_role', 'singer') === 'director');
 })();</script>
 </body>
