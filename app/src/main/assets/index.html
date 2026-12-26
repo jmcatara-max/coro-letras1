@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Coro Letras - Cancionero Colaborativo</title>
+  <title>Coro Letras - Cancionero y Sincronización QR</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
@@ -123,6 +123,17 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .backup-actions button {
+      flex: 1;
+      font-size: 0.78rem;
+      padding: 7px 8px;
     }
 
     input[type="text"], select, textarea {
@@ -355,25 +366,6 @@
       margin-bottom: 4px;
     }
 
-    .backup-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .backup-card h4 {
-      margin: 0 0 6px 0;
-      font-size: 0.95rem;
-    }
-
-    .backup-card p {
-      margin: 0 0 10px 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
     .mobile-menu-btn {
       display: none;
     }
@@ -405,8 +397,6 @@
       <span>Coro Letras</span>
     </div>
     <div class="header-actions">
-      <button class="outline" onclick="openBackupModal()">Copia (.coro)</button>
-      <button class="outline" onclick="openImportModal()">Importar</button>
       <button class="secondary" onclick="openEditor()">+ Canción</button>
       <button onclick="openSyncModal()">Sincronizar QR</button>
     </div>
@@ -418,10 +408,15 @@
         <input type="text" id="search-input" placeholder="Buscar canción..." oninput="renderSongList()">
         <select id="folder-filter" onchange="renderSongList()">
           <option value="ALL">Todas las carpetas</option>
-          <option value="Por aprender">Por aprender</option>
-          <option value="Misa">Misa</option>
+          <option value="Canciones por aprender">Canciones por aprender</option>
+          <option value="Canciones de misa">Canciones de misa</option>
           <option value="Adoración">Adoración</option>
         </select>
+        <div class="backup-actions">
+          <button class="outline" onclick="exportBackup()">Exportar copia</button>
+          <button class="outline" onclick="triggerImportBackup()">Importar copia</button>
+          <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;" onchange="importBackup(event)">
+        </div>
       </div>
       <div class="song-list" id="song-list"></div>
     </aside>
@@ -448,6 +443,271 @@
       <div class="viewer-wrapper" id="viewer-wrapper">
         <div id="song-display"></div>
         <canvas id="draw-canvas"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Editor de Canción -->
+  <div class="modal-backdrop" id="editor-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editor-title">Nueva canción</h3>
+        <button class="outline" onclick="closeEditor()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Título</label>
+        <input type="text" id="edit-title" placeholder="Ej: Aleluya">
+      </div>
+      <div class="form-group">
+        <label>Carpeta</label>
+        <select id="edit-folder">
+          <option value="Canciones por aprender">Canciones por aprender</option>
+          <option value="Canciones de misa">Canciones de misa</option>
+          <option value="Adoración">Adoración</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Letra y acordes</label>
+        <textarea id="edit-content" rows="10" placeholder="Escribe la letra y los acordes aquí..."></textarea>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="saveSong()" style="flex:1;">Guardar</button>
+        <button class="danger" id="btn-delete-song" onclick="deleteCurrentSong()" style="display:none;">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sincronización con Código y QR (Generar + Escanear con cámara) -->
+  <div class="modal-backdrop" id="sync-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Sincronizar dispositivos</h3>
+        <button class="outline" onclick="closeSyncModal()">✕</button>
+      </div>
+
+      <div class="sync-tabs">
+        <button id="tab-emitir" onclick="switchSyncTab('emitir')">Mostrar QR</button>
+        <button id="tab-escanear" class="secondary" onclick="switchSyncTab('escanear')">Escanear QR</button>
+      </div>
+
+      <!-- Panel: Mostrar QR -->
+      <div id="panel-emitir">
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0; text-align:center;">
+          Escanea este código desde otro móvil o introduce el código de 3 dígitos.
+        </p>
+        <div class="code-display" id="sync-code-text">---</div>
+        <div class="qr-box">
+          <div id="qrcode"></div>
+        </div>
+        <button class="secondary" onclick="generarNuevoCodigoSync()" style="width:100%;">Generar nuevo código</button>
+      </div>
+
+      <!-- Panel: Escanear QR con cámara -->
+      <div id="panel-escanear" style="display:none;">
+        <div class="form-group">
+          <label>Introducir código manualmente</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="manual-code-input" placeholder="Ej: 482" maxlength="20">
+            <button onclick="conectarCodigo(document.getElementById('manual-code-input').value)">Unirse</button>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
+
+        <button id="btn-iniciar-cam" onclick="iniciarEscaner()" style="width:100%;">📷 Abrir cámara para escanear QR</button>
+        <button id="btn-detener-cam" class="danger" onclick="detenerEscaner()" style="width:100%; display:none;">Detener cámara</button>
+        <div id="lector-qr"></div>
+        <div id="sync-status" class="status-msg"></div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0 12px 0;">
+      <p style="font-size:0.8rem; color:var(--muted); margin:0 0 8px 0; text-align:center;">
+        Copia de seguridad para sincronizar todo el repertorio:
+      </p>
+      <div class="backup-actions">
+        <button class="secondary" onclick="exportBackup()">Exportar copia</button>
+        <button class="secondary" onclick="triggerImportBackup()">Importar copia</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Las 3 carpetas colaborativas fijas
+    const FOLDERS = [
+      'Canciones por aprender',
+      'Canciones de misa',
+      'Adoración'
+    ];
+
+    // Datos iniciales de ejemplo
+    const defaultSongs = [
+      {
+        id: '1',
+        title: 'Bienvenida',
+        folder: 'Canciones de misa',
+        content: `[DO]         [SOL]
+Bienvenidos a la app Coro Letras.
+[LA-]        [FA]
+Cualquiera puede añadir o editar canciones
+[DO]         [SOL]          [DO]
+en las carpetas: Canciones por aprender,
+Canciones de misa y Adoración.
+
+Usa "Exportar copia" e "Importar copia" para sincronizar todo el repertorio.`
+      }
+    ];
+
+    let songs = JSON.parse(localStorage.getItem('coro_letras_songs')) || defaultSongs;
+    let currentSongId = songs[0]?.id || null;
+    let editingSongId = null;
+    let fontSize = parseInt(localStorage.getItem('coro_letras_fontsize')) || 18;
+    let fontFamily = localStorage.getItem('coro_letras_fontfamily') || "system-ui, -apple-system, sans-serif";
+    let currentSyncCode = "";
+    let qrInstance = null;
+    let html5QrCode = null;
+    let isDrawingMode = false;
+    let isPainting = false;
+
+    // Inicialización
+    document.documentElement.style.setProperty('--song-size', fontSize + 'px');
+    document.documentElement.style.setProperty('--song-font', fontFamily);
+    document.getElementById('font-select').value = fontFamily;
+
+    function normalizeFolder(folder) {
+      return FOLDERS.includes(folder) ? folder : FOLDERS[0];
+    }
+
+    function saveToStorage() {
+      localStorage.setItem('coro_letras_songs', JSON.stringify(songs));
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function updateFolderFilter() {
+      const select = document.getElementById('folder-filter');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="ALL">Todas las carpetas</option>';
+      FOLDERS.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        select.appendChild(opt);
+      });
+      if ([...select.options].some(o => o.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderSongList() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      const folder = document.getElementById('folder-filter').value;
+      const listEl = document.getElementById('song-list');
+      listEl.innerHTML = '';
+
+      const filtered = songs.filter(s => {
+        const sFolder = normalizeFolder(s.folder);
+        const matchFolder = folder === 'ALL' || sFolder === folder;
+        const matchQuery = s.title.toLowerCase().includes(query) || s.content.toLowerCase().includes(query);
+        return matchFolder && matchQuery;
+      });
+
+      filtered.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'song-item' + (s.id === currentSongId ? ' active' : '');
+        div.innerHTML = `${escapeHtml(s.title)}<small>${escapeHtml(normalizeFolder(s.folder))}</small>`;
+        div.onclick = () => {
+          currentSongId = s.id;
+          renderSongList();
+          renderCurrentSong();
+          document.getElementById('sidebar').classList.remove('open');
+        };
+        listEl.appendChild(div);
+      });
+    }
+
+    function renderCurrentSong() {
+      const display = document.getElementById('song-display');
+      const song = songs.find(s => s.id === currentSongId);
+      if (!song) {
+        display.innerHTML = '<p style="color:#71717a;">No hay ninguna canción seleccionada.</p>';
+        return;
+      }
+      display.innerHTML = `
+        <div class="song-title-view">${escapeHtml(song.title)}</div>
+        <div class="song-folder-view">${escapeHtml(normalizeFolder(song.folder))}</div>
+        <div>${escapeHtml(song.content)}</div>
+      `;
+      resizeCanvas();
+      clearCanvas();
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // ==========================================
+    // EXPORTAR / IMPORTAR COPIA DE SEGURIDAD
+    // ==========================================
+    function exportBackup() {
+      const backupData = {
+        app: 'Coro Letras',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        folders: FOLDERS,
+        songs: songs,
+        settings: { fontSize, fontFamily }
+      };
+
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `coro-letras-copia-${fecha}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('import-file-input');
+      input.value = '';
+      input.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedSongs = Array.isArray(parsed) ? parsed : parsed.songs;
+
+          if (!Array.isArray(importedSongs)) {
+            alert('El archivo no tiene un formato de copia de seguridad válido.');
+            return;
+          }
+
+          const normalizedSongs = importedSongs
+            .filter(s => s && typeof s.title === 'string')
+            .map((s, idx) => ({
+              id: s.id ? String(s.id) : `${Date.now()}-${idx}`,
+              title: s.title,
+              folder: normalizeFolder(s.folder),
+              content: typeof s.content === 'string' ? s.content : ''
+            }));
+
+          songs = normalizedSongs;
+          currentSongId = songs[0]?.id || null;
+
+          if (parsed && parsed.settings) {
+            if (typeof parsed.settings.fontSize === 'number') {
+              fontSize = Math.max(12, Math.min(40, parsid="draw-canvas"></canvas>
       </div>
     </main>
   </div>
